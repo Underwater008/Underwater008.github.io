@@ -10,9 +10,10 @@ CREATE TABLE IF NOT EXISTS public.woulder_usage (
   asked_at  TIMESTAMPTZ NOT NULL
 );
 
--- No policies: only the Edge Function (service role) gets in
+-- No policies: only the Edge Function (service role) gets in. It needs no right on the sequence.
 ALTER TABLE public.woulder_usage ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.woulder_usage FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON SEQUENCE public.woulder_usage_id_seq FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.woulder_usage TO service_role;
 
 -- May this visitor ask one more question? Counts it if so. Days are UTC.

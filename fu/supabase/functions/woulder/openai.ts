@@ -47,14 +47,17 @@ export async function* ask({ key, instructions, input, visitor, signal }: Questi
     const { error } = await response.json().catch(() => ({}));
     throw new Error(`OpenAI answered ${response.status} ${error?.code ?? ''} ${error?.param ?? ''}`);
   }
+  let said = '';
   for await (const event of events(response.body!)) {
     switch (event.type) {
       case 'response.output_text.delta':
       case 'response.refusal.delta':
+        said += event.delta ?? '';
         if (event.delta) yield event.delta;
         break;
       case 'response.incomplete':
         console.warn(`OpenAI had to stop early: ${event.response?.incomplete_details?.reason}`);
+        if (said.trim()) yield '…'; // so that half an answer does not look like a whole one
         return;
       case 'response.completed':
         return;

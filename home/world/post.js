@@ -336,6 +336,7 @@ vec3 writing(vec3 photo, vec2 uv) {
   vec3 black = mix(haze * .16, photo * .37, type.a * .7) + vec3(.012, .018, .022);
   vec3 white = mix(mix(vec3(1., .98, .93), haze, .25), photo, .45);
   vec3 page = mix(mix(black, white, day), colour, ink(glyph, pixel - cell * uCell, weight) * min(.5 + .5 * weight, 1.));
+  page = mix(page, photo, (1. - smoothstep(.05, .085, far)) * .85 * clamp(age, 0., 1.)); // Woulder's face stays a picture
   if (uFront > .999 + SETTLE) return page;
 
   // The photograph flares up as the ring reaches it, and goes out behind it.

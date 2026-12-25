@@ -10,7 +10,7 @@ for (const aspect of [1.6, 0.46]) {
   const L = createLayout(aspect), stage = createStage(), camera = new PerspectiveCamera(32, aspect, 0.1, 100);
   stage.layout = L;
   let crashes = 0, knocks = 0;
-  const play = createPlay({ camera, onKnock: () => knocks++, onCrash: () => crashes++, onBump: () => {} });
+  const play = createPlay({ camera, toWoulder: () => Infinity, onKnock: () => knocks++, onCrash: () => crashes++, onBump: () => {} });
   const step = (seconds, each) => { for (let t = 0; t < seconds; t += 1 / 60) { resolve(stage, L, 10, 5); aim(camera, stage.cam); camera.updateMatrixWorld(); each?.(t); play.update(stage, 1 / 60); } };
   const place = () => stage.blocks.map((b) => b.pos.clone());
   const screen = (i, dy = 0) => { const v = stage.blocks[i].pos.clone().add(new Vector3(0, dy, 0)).project(camera); return [v.x, v.y]; };

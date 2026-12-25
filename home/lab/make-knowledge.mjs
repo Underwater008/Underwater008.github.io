@@ -7,7 +7,7 @@
 // All of it is sent along with every question, so it is kept short.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { archive, asks, lines, manifesto, person, smallTalk, thanks, works } from '../content.js';
+import { archive, asks, borrowed, lines, manifesto, person, smallTalk, thanks, works } from '../content.js';
 
 const file = new URL('../../fu/supabase/functions/woulder/knowledge.ts', import.meta.url);
 const site = 'underwater008.github.io';
@@ -18,10 +18,15 @@ const SMALL_TALK = [
   'Who are you?',
   'What is this?',
   'What can I do here?',
+  'What is in the boat?',
   'What is the story?',
   'Who made this?',
   'Did Xiao do all of it alone?',
+  'What inspires Xiao?',
   'What tools does Xiao use?',
+  'Did Xiao use AI?',
+  'Where did Xiao study?',
+  'Has Xiao won any awards?',
   'Why play?',
   'What are the stars?',
   'What are the red threads?',
@@ -29,6 +34,10 @@ const SMALL_TALK = [
   'What is the gate for?',
   'Who lit the fire?',
   'What is the flower for?',
+  'Is there sound?',
+  'This is slow on my computer.',
+  'I love you!',
+  'You suck.',
   'This looks like Death Stranding.',
   'What is your favourite colour?',
   'How old are you?',
@@ -45,25 +54,27 @@ const section = (title, ...parts) => [`# ${title}`, ...parts.flat()].join('\n');
 
 const knowledge = [
   section('Xiao',
-    `${person.name}, called ${person.short}. "${person.tagline}"`,
-    `In Xiao's own words: "${person.bio}"`,
+    `${person.name}, called ${person.short}. ${person.trade}. "${person.tagline}"`,
+    person.bio,
     `Email: ${person.email}`,
     `GitHub: ${address(person.github)}`,
     asks.map((a) => answer(a.q, a.a, a.show))),
 
   section('The seven works, in the order they come out of the boat', works.map((w) => [
     `\n## *${w.title}* (id: ${w.id})`,
-    `${w.year}. ${w.kind}. ${w.role}.`,
+    `${w.year}. ${w.kind}. ${w.role}${w.with ? `, ${w.with}` : ''}.`,
     w.facts,
     `Buttons: ${w.links.map((l) => `"${l.label}" (${address(l.href)})`).join(', ')}`,
     answer('What is it?', w.about),
     ...w.asks.map((a) => answer(a.q, a.a)),
   ].join('\n'))),
 
-  section('Everything else, listed in the credits at the end', archive.map((g) => [
+  section('Everything else, listed in the credits at the end, with what you say about it', archive.map((g) => [
     `\n## ${g.group}`,
-    ...g.items.map((i) => `- *${i.title}*${i.year ? ` (${i.year})` : ''}: ${i.note}${i.href ? ` ${address(i.href)}` : ''}`),
+    ...g.items.map((i) => `- *${i.title}*${i.year ? ` (${i.year})` : ''}: ${i.note} "${i.say}"${i.href ? ` ${address(i.href)}` : ''}`),
   ].join('\n'))),
+
+  section('Borrowed from others, also in the credits', borrowed.map((b) => `- ${b.title}: ${b.note}${b.licence ? ` ${b.licence.label}.` : ''}`)),
 
   section('The manifesto of *Uncredited*, by Xiao', manifesto, `\n"${thanks.text}" (${thanks.source})`),
 ].join('\n\n');
@@ -82,7 +93,7 @@ const voice = [
 ].join('\n');
 
 const literal = (text) => `\`${text.replace(/[`\\]|\$(?=\{)/g, '\\$&')}\``;
-const onScreen = works.map((w) => `  ${w.id}: { title: ${literal(w.title)}, line: ${literal(w.line)} },`).join('\n');
+const onScreen = works.map((w) => `  ${literal(w.id).replaceAll('`', "'")}: { title: ${literal(w.title)}, line: ${literal(w.line)} },`).join('\n');
 
 const text = `// Generated from home/content.js by home/lab/make-knowledge.mjs. Do not edit: change content.js,
 // run \`npm run chat:knowledge\` and deploy the function again.

@@ -388,6 +388,7 @@ export function createResin({ env, look, quality }, { size, tint = '#cfe2ee', cl
     shell(BackSide, INSIDE.replace('MIRRORED', `vec4 contents(vec3 from, vec3 dir, float reach) { ${mirrored} }`)),
     shell(FrontSide, OUTSIDE.replace('BLED', `vec4 bled(vec3 from, vec3 dir) { ${bled} }`)),
   );
+  for (const mesh of body.children) mesh.renderOrder = 2; // in front of the picture in the smoke
   const object = new Group();
   object.add(body);
 

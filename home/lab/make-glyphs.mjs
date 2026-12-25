@@ -22,7 +22,7 @@ const page = `<!doctype html><meta charset="utf-8"><style>
   i { font-style: normal; line-height: ${h}px; margin-top: ${lift}px; overflow: visible; white-space: pre }
 </style>${TYPE.weights.map((weight) => `<div style="font-weight:${weight}">${[...GLYPHS].map((c) => `<i>${escape(c)}</i>`).join('')}</div>`).join('')}`;
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium', args: ['--font-render-hinting=none'] });
+const browser = await chromium.launch({ ...(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {}), args: ['--font-render-hinting=none'] });
 try {
   const tab = await browser.newPage({ viewport: { width: columns * w, height: rows * h } });
   await tab.setContent(page);

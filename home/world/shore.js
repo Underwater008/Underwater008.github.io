@@ -794,6 +794,7 @@ export function create(ctx) {
   const sand = new Mesh(grid(...[[80, 52], [96, 64], [112, 72]][quality.tier]), beachMaterial(ctx, SAND_VERTEX, SAND_FRAGMENT));
   sand.receiveShadow = true;
   sand.frustumCulled = false;
+  sand.renderOrder = 5; // after what stands on it, which hides a good part
 
   const uWood = { value: new Vector4() };
   const rock = new Mesh(new BufferGeometry(), beachMaterial(ctx, ROCK_VERTEX, ROCK_FRAGMENT));

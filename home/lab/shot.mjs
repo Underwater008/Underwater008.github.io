@@ -14,7 +14,7 @@ const [out, ...rest] = process.argv.slice(2);
 const size = /^\d+x\d+$/.test(rest[0]) ? rest.shift().split('x').map(Number) : [720, 450];
 const base = process.env.LAB || 'http://localhost:5199';
 const dir = mkdtempSync(join(tmpdir(), 'lab-'));
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });
+const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const files = [];
 try {
   for (const [i, view] of rest.entries()) {

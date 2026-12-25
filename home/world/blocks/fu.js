@@ -54,7 +54,7 @@ function buildTile() {
   }
   const faces = ShapeUtils.triangulateShape(inner, []);
   for (const z of [0.0025, -0.0025]) {
-    const turned = (points) => (z > 0 ? points : points.toReversed());
+    const turned = (points) => (z > 0 ? points : [...points].reverse());
     for (const f of faces) soup.tri(turned(f.map((i) => at(inner[i], z))), [CLOTH]);
     outer.forEach((p, i) => {
       const j = (i + 1) % outer.length;

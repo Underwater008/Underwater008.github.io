@@ -23,12 +23,16 @@ function databaseKey(): string {
   return secret ?? Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 }
 
-/** IPv6 comes in blocks of 2^64 addresses, one block per household: only the block counts. */
+/**
+ * A home usually gets a whole block of IPv6 addresses that begin with the same 56 bits: only those
+ * count. With fewer, too many strangers on a phone network would share one allowance.
+ */
 function household(ip: string): string {
   if (!ip.includes(':')) return ip;
   const [before, after = []] = ip.split('::').map((half) => half.split(':').filter(Boolean));
   const gap = Array(Math.max(0, 8 - before.length - after.length)).fill('0');
-  return [...before, ...gap, ...after].slice(0, 4).map((group) => parseInt(group, 16)).join(':');
+  const [a, b, c, d] = [...before, ...gap, ...after].map((group) => parseInt(group, 16));
+  return [a, b, c, d >> 8].join(':');
 }
 
 /**

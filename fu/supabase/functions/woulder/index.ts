@@ -64,7 +64,7 @@ function parse(body: string): { messages: Message[]; context: string | null } | 
   }
 }
 
-const TAG = /\[+\s*show[^\]]*\]*/g;
+const TAG = /[[［【]+\s*show\s*[:：ː-][^\]］】]*[\]］】]*/gi;
 
 /**
  * The answer as it comes, with its tag in order: [[show:id]], one at most, at the very end. Small
@@ -75,7 +75,7 @@ async function* tidy(answer: AsyncIterable<string>): AsyncGenerator<string> {
   let held = '';
   for await (const words of answer) {
     held += words;
-    const [clear] = held.split('[', 1);
+    const [clear] = held.split(/[[［【]/, 1);
     if (clear) yield clear;
     held = held.slice(clear.length);
   }

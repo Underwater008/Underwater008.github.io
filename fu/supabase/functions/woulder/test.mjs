@@ -147,6 +147,8 @@ const tests = {
     for (const [said, sent] of [
       ['Eighteen of them. [[show:fu]]', 'Eighteen of them. [[show:fu]]'],
       ['Eighteen of them. [[show: fu ]]', 'Eighteen of them. [[show:fu]]'],
+      ['Eighteen of them. [[Show:fu]]', 'Eighteen of them. [[show:fu]]'],
+      ['Eighteen of them. [[SHOW:FU]]', 'Eighteen of them. [[show:fu]]'],
       ['一共十八块。[[show：Fu 福]]', '一共十八块。[[show:fu]]'],
       ['Eighteen of them. [show:fu]', 'Eighteen of them. [[show:fu]]'],
       ['[[show:fu]] Eighteen of them.', ' Eighteen of them.[[show:fu]]'],
@@ -161,8 +163,14 @@ const tests = {
   },
 
   async 'endings'() {
-    openai = (response) => stream(response).end(sse(...opening, word('A long st'), { type: 'response.incomplete', response: { incomplete_details: { reason: 'max_output_tokens' } } }));
-    check('an answer cut off at the limit still ends well, and the log says so', (await answerOf(await ask('Hi'))).last.done === true && /max_output_tokens/.test(logs[0]), logs);
+    const stopsAfter = (...words) => (response) => stream(response).end(sse(...opening, ...words.map(word), { type: 'response.incomplete', response: { incomplete_details: { reason: 'max_output_tokens' } } }));
+    openai = stopsAfter('A long', ' st');
+    const { text, last } = await answerOf(await ask('Hi'));
+    check('an answer cut off at the limit ends in an ellipsis, and the log says why', text === 'A long st…' && last.done === true && /max_output_tokens/.test(logs[0]), { text, last, logs });
+    openai = stopsAfter();
+    check('cut off before the first word, there is no answer', (await ask('Hi')).status === 502 && /said nothing/.test(logs.at(-1)), logs);
+    openai = stopsAfter('\n');
+    check('and a line break gets no ellipsis', !(await (await ask('Hi')).text()).includes('…'));
     openai = (response) => stream(response).end(sse(...opening, { type: 'response.refusal.delta', delta: 'I would rather not.' }, ...ending));
     check('a refusal is an answer', (await answerOf(await ask('Hi'))).text === 'I would rather not.');
     for (const [name, end, log] of [
@@ -299,6 +307,8 @@ const tests = {
     const sql = readFileSync(new URL('../../migrations/20261225120000_woulder_limits.sql', import.meta.url), 'utf8');
     const parameters = sql.match(/FUNCTION public\.woulder_take\(([^)]*)\)/)[1].match(/^ *\w+/gm).map((name) => name.trim());
     check('the real database function takes exactly what is sent', parameters.length === 4 && parameters.join() === Object.keys(body).join(), parameters);
+    const closed = [...sql.matchAll(/^REVOKE ALL ON .*public\.(\w+).* FROM PUBLIC, anon, authenticated;$/gm)].map(([, name]) => name);
+    check('table, numbering and function are closed to the public', closed.join() === 'woulder_usage,woulder_usage_id_seq,woulder_take', closed);
     check('the database gets its key', headers.apikey === 'eyJ.old.key' && headers.authorization === 'Bearer eyJ.old.key');
     Object.assign(env, { WOULDER_PER_MINUTE: '2', WOULDER_PER_DAY: ' 0 ', WOULDER_SITE_PER_DAY: 'lots', SUPABASE_SECRET_KEYS: '{"default":"sb_secret_new"}' });
     await ask('Hi');
@@ -320,8 +330,10 @@ const tests = {
     check('a visitor is a hash', /^[0-9a-f]{64}$/.test(ann));
     check('the same one each time', ann === await name('203.0.113.7') && ann !== await name('203.0.113.8'));
     check('made-up x-forwarded-for headers change nothing', ann === await name('203.0.113.7', { 'x-forwarded-for': '1.2.3.4', 'x-real-ip': '1.2.3.4', forwarded: 'for=1.2.3.4' }));
-    const home = await name('2001:db8:1:2:aaaa:bbbb:cccc:dddd');
-    check('one IPv6 household is one visitor', home === await name('2001:0DB8:1:2::1') && home !== await name('2001:db8:1:3::1') && await name('2001:db8::1') === await name('2001:db8:0:0:9::1') && await name('2001:db8::1') !== await name('2001:db8:0:1::1'));
+    const home = await name('2001:db8:1:ab00::1');
+    for (const ip of ['2001:db8:1:abff::1', '2001:0DB8:1:AB12:aaaa:bbbb:cccc:dddd']) check(`${ip} is the same household`, home === await name(ip));
+    for (const ip of ['2001:db8:1:aaff::1', '2001:db8:1:ac00::1', '2001:db8:1:ab::1', '2001:db8:2:ab00::1']) check(`${ip} is another one`, home !== await name(ip));
+    check(':: stands for zeros', await name('2001:db8::1') === await name('2001:db8:0:0:9::1') && await name('2001:db8::1') !== await name('2001:db8:1::1'));
     check('OpenAI gets the hash, not the address', asked.every((a) => /^[0-9a-f]{64}$/.test(a.body.safety_identifier) && !JSON.stringify(a.body).includes('203.0.113')));
     const RealDate = Date;
     globalThis.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [RealDate.now() + 864e5])); } };
@@ -396,7 +408,7 @@ const tests = {
     check('knowledge.ts matches home/content.js', status === 0, stdout.trim());
     await ask('Hi');
     const { instructions } = asked[0].body;
-    check('what goes along with every question stays affordable', instructions.length < 24_000, `${instructions.length} characters`);
+    check('what goes along with every question stays affordable', instructions.length < 26_000, `${instructions.length} characters`);
     check('no hole in the instructions', !/undefined|\[object|NaN|\$\{/.test(instructions));
   },
 };

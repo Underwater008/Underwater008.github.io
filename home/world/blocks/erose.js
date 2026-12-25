@@ -1,6 +1,6 @@
 // Block 6: Eternal Love. A rose folded from a sheet of handwritten Python, the program that
-// draws a rose (public/home/rose-code.webp, white is ink), cast in clear resin. Behind it a
-// square of torn linen with Xiao's seal, as on the real one.
+// draws a rose, cast in clear resin. Behind it a square of torn linen with Xiao's seal, as on the
+// real one. The writing (public/home/rose-code.webp, white is ink) was drawn by a script.
 //
 // Every petal is a strip of flat panels whose rim turns over along a fold. The light that finds
 // its way between the petals is worked out beforehand: rose-light.webp says for each point of the

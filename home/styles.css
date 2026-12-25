@@ -12,9 +12,9 @@
   --ink: #14181a;
   --ember: #ff8b3d;
   --moss: #56782c;
-  --red: #d8372a;
   --sea: #9fd6d2;
-  --edge: clamp(20px, 3.6vw, 56px);
+  --edge: max(clamp(20px, 3.6vw, 56px), env(safe-area-inset-left), env(safe-area-inset-right));
+  --box: 23rem; /* the dialogue box beside the credits */
   --fg: var(--paper);
   --keyboard: 0px;
   color-scheme: dark;
@@ -33,11 +33,13 @@ h1, h2, h3 { font-weight: 300; line-height: 1.05; letter-spacing: -0.01em; text-
 a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
 button, input { font: inherit; color: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; }
 button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
-:focus-visible { outline: 2px solid var(--ember); outline-offset: 4px; border-radius: 4px; }
+:focus-visible { outline: 2px solid currentcolor; outline-offset: 4px; border-radius: 4px; }
+[tabindex='-1'] { outline: 0; }
 cite { font-style: normal; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .skip { position: fixed; z-index: 9; top: 12px; left: 12px; padding: 0.7rem 1.1rem; border-radius: 99px; background: var(--paper); color: var(--ink); }
+.skip:focus-visible { outline-color: var(--ember); }
 .skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
 
 /* ------------------------------------------------------------- the picture-book page
@@ -71,19 +73,22 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 .offer { padding: 0.9rem var(--edge); background: rgb(255 139 61 / 0.14); }
 
 /* -------------------------------------------------------------------------- the film */
-/* While it loads: one ember, breathing. */
+/* While it loads: one ember, breathing. If that takes long, a way around it. */
 .loading body::after {
   content: ''; position: fixed; left: 50%; top: 62%; width: 7px; height: 7px; margin: -3px; border-radius: 50%;
   background: #ffc27a; box-shadow: 0 0 12px 4px #ff7a2c, 0 0 60px 18px rgb(255 90 20 / 0.35);
   animation: breathe 2.6s ease-in-out infinite;
 }
+.wait { display: none; }
+.loading .wait { display: block; position: fixed; z-index: 3; left: 0; right: 0; bottom: 12vh; text-align: center; animation: wait 6s step-end; }
+@keyframes wait { from { visibility: hidden; } }
 .loading .corner { opacity: 0 !important; }
 @keyframes breathe { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
-.live #world { position: fixed; inset: 0; width: 100%; height: 100lvh; touch-action: pan-y; opacity: 1; transition: opacity 1.6s ease; }
+.live #world { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; touch-action: pan-y pinch-zoom; opacity: 1; transition: opacity 1.6s ease; }
 .live.loading #world { opacity: 0; }
 .live #story { position: relative; pointer-events: none; }
 .live #story :is(a, button) { pointer-events: auto; }
-.live .beat { height: 100svh; }
+.live .beat { height: 100vh; height: 100svh; }
 .live .poster, .live .beat:not(.credits) .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .live .caption {
   position: fixed;
@@ -92,14 +97,14 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
   text-shadow: 0 0 1.4em rgb(4 8 14 / 0.55), 0 0 0.2em rgb(4 8 14 / 0.35);
   transition: color 0.8s;
 }
-.live .caption.off { pointer-events: none; }
-.live .caption.off :is(a, button) { pointer-events: none; }
+.live #story .caption.off :is(a, button) { pointer-events: none; } /* all captions lie on top of each other */
 .live.day { --fg: var(--ink); color-scheme: light; }
 .live.day .caption, .live.day .corner { text-shadow: 0 0 1em rgb(255 244 228 / 0.6); }
 
 .live .title .caption { left: var(--edge); bottom: calc(var(--edge) + env(safe-area-inset-bottom)); max-width: min(26rem, 80vw); }
 .live h1 { font-size: clamp(1.7rem, 2.7vw, 2.5rem); }
-.live .title p { margin-top: 0.5rem; opacity: 0.82; max-width: 26ch; }
+.live .title p { margin-top: 0.35rem; opacity: 0.82; max-width: 26ch; }
+.live .title .trade { margin-top: 0.6rem; max-width: none; opacity: 1; }
 
 .live .quote .caption { left: 0; right: 0; top: 9svh; padding: 0 var(--edge); text-align: center; }
 .live .quote blockquote p { max-width: 19.5em; margin: auto; font-size: clamp(1.25rem, 2.15vw, 2rem); font-weight: 300; line-height: 1.38; text-wrap: balance; }
@@ -121,14 +126,19 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 .live.day .links a:hover { background: var(--ink); color: var(--paper); }
 
 .live .gate .caption { left: auto; right: var(--edge); top: 15svh; width: min(34vw, 30rem); padding: 0; text-align: left; }
+.live .gate cite { opacity: 1; font-weight: 500; }
+.live .gate :is(p, cite) { --dusk: rgb(34 24 44 / 0.75); text-shadow: 0 0 0.3em var(--dusk), 0 0 0.9em var(--dusk), 0 0 1.4em var(--dusk); } /* bright clouds pass behind it */
+.live .gate cite { text-shadow: 0 0 0.25em var(--dusk), 0 0 0.5em var(--dusk), 0 0 1em var(--dusk), 0 0 1em var(--dusk), 0 0 1.8em var(--dusk); }
 
 /* corner links */
 .corner { position: fixed; z-index: 3; top: calc(var(--edge) * 0.7 + env(safe-area-inset-top)); right: var(--edge); display: flex; align-items: center; gap: 1.1rem; color: var(--fg); transition: color 0.8s, opacity 0.5s; text-shadow: 0 0 1em rgb(4 8 14 / 0.6); }
 .corner a { text-decoration: none; padding: 0.6rem 0; }
 .corner a:hover { text-decoration: underline; }
-.corner a { transition: opacity 0.4s; }
-.corner.rolling a { opacity: 0; pointer-events: none; }
-.corner button { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -12px; }
+.corner a { transition: opacity 0.4s, visibility 0.4s; }
+.corner.rolling a { opacity: 0; visibility: hidden; }
+.corner.quiet { pointer-events: none; }
+.corner button { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -12px; border-radius: 50%; transition: background 0.4s; }
+.corner.rolling button { background: rgb(244 237 223 / 0.55); }
 .corner svg { width: 22px; height: 22px; fill: none; stroke: currentcolor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .corner .wave { opacity: 0; transition: opacity 0.2s; }
 .corner [aria-pressed='true'] .wave { opacity: 1; }
@@ -155,7 +165,7 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
   font-weight: 500; font-variation-settings: 'MONO' 0, 'CASL' 1;
   transition: opacity 0.45s, transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1), background 0.45s, color 0.45s, border-radius 0.45s, box-shadow 0.45s, font-variation-settings 0.5s, font-weight 0.5s;
 }
-.talk.aside { left: auto; right: var(--edge); translate: 0 0; width: 23rem; }
+.talk.aside { left: auto; right: var(--edge); translate: 0 0; width: var(--box); }
 .talk.hidden { opacity: 0; transform: translateY(26px) scale(0.96); pointer-events: none; }
 .talk-name {
   position: absolute; top: -0.95rem; left: 1.7rem; padding: 0.28rem 1.05rem 0.34rem; border-radius: 99px; rotate: -2.5deg;
@@ -182,7 +192,8 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 
 /* the same box as a terminal */
 .talk.chat {
-  color: #d9ebe8; background: rgb(3 9 13 / 0.9);
+  display: flex; flex-direction: column; max-height: calc(var(--room, 100vh) - 28px);
+  color: #d9ebe8; background: rgb(3 9 13 / 0.97);
   border-radius: 5px;
   box-shadow: 0 0 0 1px rgb(159 214 210 / 0.38), 0 20px 70px rgb(0 0 0 / 0.55);
   font-weight: 400; font-variation-settings: 'MONO' 1, 'CASL' 0;
@@ -192,20 +203,21 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 .talk.chat .talk-close { display: block; position: absolute; top: 0.2rem; right: 1rem; min-width: 44px; height: 44px; color: var(--sea); opacity: 0.8; }
 .talk.chat .talk-close:hover { opacity: 1; }
 .talk.chat :is(.talk-line, .talk-next) { display: none; }
-.talk.chat .talk-log { display: block; max-height: min(38svh, 20rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(159 214 210 / 0.3) transparent; }
+.talk.chat .talk-log { display: block; max-height: min(38svh, 20rem); min-height: 0; overflow-y: auto; overflow-wrap: anywhere; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(159 214 210 / 0.3) transparent; }
 .talk.chat .talk-log:empty { display: none; }
 .talk-log .q { color: var(--sea); margin-top: 0.7rem; }
-.talk-log .q::before { content: '> '; color: var(--ember); }
+.talk-log .q::before { content: '> '; content: '> ' / ''; color: var(--ember); }
 .talk-log .a { margin-top: 0.2rem; min-height: 1.5em; }
-.talk-log .a:empty::after, .talk.thinking .a:last-of-type:empty::after { content: '▮'; color: var(--ember); animation: blink 0.9s steps(2) infinite; }
+.talk-log .a:empty::after, .talk.thinking .a:last-of-type:empty::after { content: '▮'; content: '▮' / ''; color: var(--ember); animation: blink 0.9s steps(2) infinite; }
 .talk.chat .name { color: #ffb27c; font-weight: 500; }
 .talk-log .show { display: inline-block; margin: 0.6rem 0 0.2rem; padding: 0.3rem 0.8rem; border: 1px solid var(--ember); color: #ffb27c; }
 .talk-log .show:hover { background: var(--ember); color: #0a0f12; }
-.talk.chat .talk-chips { display: grid; justify-items: start; margin-top: 0.5rem; counter-reset: chip; }
-.talk.chat .talk-chips:empty { display: none; }
+.talk.chat .talk-chips { display: grid; justify-items: start; min-height: 0; overflow-y: auto; margin-top: 0.5rem; counter-reset: chip; }
+.talk.chat .talk-chips:empty, .talk.chat.tight .talk-log:not(:empty) ~ .talk-chips { display: none; }
 .chip { counter-increment: chip; padding: 0.36rem 0; text-align: left; color: #b6cfcc; }
-.chip::before { content: '[' counter(chip) '] '; color: var(--ember); }
+.chip::before { content: '[' counter(chip) '] '; content: '[' counter(chip) '] ' / ''; color: var(--ember); }
 .chip:hover { color: #fff; }
+.talk.chat :is(.talk-form, .talk-note) { flex-shrink: 0; }
 .talk.chat .talk-form { border-top: 1px solid rgb(159 214 210 / 0.22); margin-top: 0.7rem; }
 .talk.chat .talk-form input { caret-color: var(--ember); caret-shape: block; }
 .talk.chat .talk-form input::placeholder { color: rgb(217 235 232 / 0.6); }
@@ -214,9 +226,9 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 @keyframes blink { 50% { opacity: 0; } }
 
 /* -------------------------------------------------------------------------- credits */
-.live .credits { min-height: 100svh; height: auto; color: var(--ink); --fg: var(--ink); }
+.live .credits { min-height: 100vh; min-height: 100svh; height: auto; color: var(--ink); --fg: var(--ink); }
 .credits .roll { max-width: 66rem; margin: 0 auto; padding: 22svh var(--edge) 0; }
-.live .credits .roll { margin: 0; padding-bottom: 60svh; padding-right: calc(var(--edge) + 23rem + 3rem); max-width: 78rem; }
+.live .credits .roll { margin: 0; padding-bottom: 60svh; padding-right: calc(var(--edge) + var(--box) + 3rem); max-width: 100rem; opacity: var(--on, 0); }
 /* The last screen belongs to the beach: thanks in the sky, sea and fire below. */
 .live .thanks { margin: 85svh auto 0; font-size: clamp(1.4rem, 2.2vw, 2.2rem); } /* fits between the gate and Woulder */
 .live :is(.thanks, .seal, .again) { width: calc(100vw - 2 * var(--edge)); max-width: none; padding: 0 max(0px, 50vw - 19rem - var(--edge)); text-align: center; }
@@ -230,19 +242,33 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 .credit dd { max-width: 62ch; }
 .credit dt button { text-align: left; font-weight: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: rgb(20 24 26 / 0.35); }
 .credit dt button:hover { text-decoration-color: currentcolor; }
-.credit dd a { white-space: nowrap; }
+.credit dd a { margin-right: 0.6em; white-space: nowrap; }
 .contact p { font-size: clamp(1.15rem, 2vw, 1.6rem); overflow-wrap: anywhere; }
 .thanks { margin-top: clamp(4rem, 12vh, 8rem); font-size: clamp(1.4rem, 2.6vw, 2.2rem); font-weight: 300; line-height: 1.35; max-width: 26ch; text-wrap: balance; }
 .seal { margin-top: 1.4rem; line-height: 0; }
 .seal img { width: 58px; height: auto; rotate: 3deg; }
 .again { margin-top: 1.3rem; }
 
-/* --------------------------------------------------------------------------- phones */
+/* ------------------------------------------------------------------- small windows, phones */
+@media (max-width: 1100px), (max-aspect-ratio: 1/1) {
+  .credit { grid-template-columns: 1fr; }
+}
+@media (max-width: 1100px), (max-aspect-ratio: 1/1), (max-height: 480px) {
+  .live .work .did { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* who helped stays, the rest is in the credits */
+}
+@media (max-height: 480px), (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .live .work .role { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
+  :root { --box: max(15.5rem, 34vw); }
+  .live .credits .roll { padding-right: calc(2 * var(--edge) + var(--box)); }
+  .stack { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 12.5rem); }
+}
+/* upright */
 @media (max-aspect-ratio: 1/1) {
   .live .work .caption { left: 20px; right: 20px; width: auto; top: calc(14px + env(safe-area-inset-top)); }
   .live .work h2 { width: auto; max-width: none; font-size: clamp(1.5rem, 6.6vw, 2.6rem); padding-right: 8.5rem; }
   .live .work .what { margin-top: 0.3rem; }
-  .live .work .role { display: none; }
   .live .links { margin-top: 0.55rem; gap: 0.45rem; }
   .live .links a { padding: 0.42rem 0.85rem; font-size: 0.95rem; }
   .corner { top: calc(4px + env(safe-area-inset-top)); right: 16px; gap: 0.6rem; }
@@ -251,48 +277,10 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
   .live .gate .caption { left: 0; right: 0; width: auto; top: 12svh; padding: 0 var(--edge); text-align: center; }
   .hint { left: 20px; transform: none; grid-auto-flow: column; align-items: center; bottom: calc(18px + env(safe-area-inset-bottom)); }
   .live .title .caption { bottom: auto; top: calc(14px + env(safe-area-inset-top)); left: 20px; }
-  .corner.rolling { opacity: 0 !important; pointer-events: none; }
   .talk { padding: 1.3rem 1.25rem 0.3rem; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--keyboard)); }
   .talk-line { font-size: 1rem; line-height: 1.42; min-height: 5.7em; padding-right: 2.1rem; }
   .talk-next { right: 0.5rem; bottom: 3.5rem; }
-  .credit { grid-template-columns: 1fr; }
-  .live .credits .roll { padding-right: var(--edge); }
-  .talk.aside { left: 50%; right: auto; translate: -50% 0; width: min(660px, calc(100vw - 24px)); }
-  .talk.aside .talk-line { max-height: 16em; transition: max-height 0.6s, opacity 0.3s; }
-  .talk.aside.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
-  .stack { bottom: auto; top: calc(56px + env(safe-area-inset-top)); right: 16px; }
-}
-@media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
-  .live .work .role { display: none; }
-  .stack { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 12.5rem); }
-}
-@media (max-height: 700px) and (min-aspect-ratio: 1/1) {
-  .talk { padding: 1.25rem 1.5rem 0.25rem; }
-  .talk-line { min-height: 3em; font-size: 1.05rem; line-height: 1.45; }
-  .talk-next { bottom: 3.6rem; }
-  .live .gate .caption { top: max(15svh, 100px); }
-  .live .credits .roll { padding-bottom: 54svh; }
-  .live .thanks { font-size: 1.5rem; }
-}
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .talk { width: min(560px, 60vw); padding: 0.85rem 1.2rem 0; bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--keyboard)); border-radius: 24px; }
-  .talk-name { top: -1.05rem; font-size: 0.85rem; }
-  .talk-line { min-height: 2.6em; font-size: 0.94rem; line-height: 1.3; }
-  .talk-form { margin-top: 0.15rem; }
-  .talk-form input { height: 2.5rem; }
-  .talk-next { right: 0.6rem; bottom: 2.7rem; }
-  .talk.chat { padding-top: 2.2rem; }
-  .talk.chat .talk-log { max-height: 36svh; }
-  .live .work h2 { font-size: 1.5rem; }
-  .live .work .role { display: none; }
-  .live .work .what { margin-top: 0.4rem; font-size: 0.92rem; }
-  .live .links { margin-top: 0.6rem; gap: 0.4rem; }
-  .live .links a { padding: 0.35rem 0.8rem; font-size: 0.92rem; }
-  .corner { top: 0; }
-  .live .gate .caption { top: 50px; }
-  .live .quote blockquote p { font-size: 1.15rem; }
-  .live .quote cite { margin-top: 0.4em; }
-  .stack { bottom: 10rem; }
+  .stack { bottom: auto; right: auto; left: 16px; top: calc(4px + env(safe-area-inset-top)); }
 }
 @media (max-height: 700px) and (max-aspect-ratio: 1/1) {
   .talk { padding: 1.05rem 1.15rem 0; }
@@ -305,6 +293,64 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
   .live .links { margin-top: 0.4rem; }
   .live .links a { padding: 0.32rem 0.75rem; font-size: 0.9rem; }
 }
+/* low */
+@media (max-height: 700px) and (min-aspect-ratio: 1/1) {
+  .talk { padding: 1.25rem 1.5rem 0.25rem; }
+  .talk-line { min-height: 3em; font-size: 1.05rem; line-height: 1.45; }
+  .talk-next { bottom: 3.6rem; }
+  .live .gate .caption { top: max(15svh, 100px); }
+  .live .credits .roll { padding-bottom: 54svh; }
+  .live .thanks { font-size: 1.5rem; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .talk { padding: 0.85rem 1.2rem 0; bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--keyboard)); border-radius: 24px; }
+  .talk-name { top: -1.05rem; font-size: 0.85rem; }
+  .talk-line { min-height: 2.6em; font-size: 0.94rem; line-height: 1.3; }
+  .talk-form { margin-top: 0.15rem; }
+  .talk-form input { height: 2.5rem; }
+  .talk-next { right: 0.6rem; bottom: 2.7rem; }
+  .talk.chat { padding-top: 2.2rem; }
+  .talk.chat .talk-log { max-height: 36svh; }
+  .live .work h2 { font-size: 1.5rem; }
+  .live .work .what { margin-top: 0.4rem; font-size: 0.92rem; }
+  .live .links { margin-top: 0.6rem; gap: 0.4rem; }
+  .live .links a { padding: 0.35rem 0.8rem; font-size: 0.92rem; }
+  .corner { top: 0; }
+  .live .gate .caption { top: 50px; }
+  .live .quote blockquote p { font-size: 1.15rem; }
+  .live .quote cite { margin-top: 0.4em; }
+  .live .credits .roll { padding-bottom: 42svh; }
+  .live .thanks { font-size: 1.2rem; }
+  .live .seal { margin-top: 0.7rem; }
+  .live .seal img { width: 40px; }
+  .live .again { margin-top: 0.7rem; }
+}
+/* A phone on its side: every row counts, so what you can ask stands beside what Woulder says. */
+@media (max-height: 480px) and (min-width: 481px) {
+  .talk:not(.aside, .chat) { display: grid; grid-template-columns: 1fr 15.5rem; column-gap: 1rem; align-items: center; width: min(800px, calc(100vw - 2 * var(--edge))); padding-bottom: 0.7rem; }
+  .talk:not(.aside, .chat) .talk-form { margin: 0; padding-left: 0.9rem; border: 0; border-left: 2px dotted rgb(20 24 26 / 0.22); }
+  .talk:not(.aside, .chat) .talk-next { right: 17.4rem; bottom: 0.2rem; }
+  .talk:not(.aside, .chat) .talk-form input { padding: 0; font-size: 0.95rem; }
+  .stack { bottom: 8rem; }
+}
+/* narrow, also from zooming in: the box stands under the credits and folds up once it is read */
+@media (max-aspect-ratio: 1/1), (max-width: 480px) {
+  html.live { scroll-padding-bottom: 15rem; }
+  .live .credits .roll { padding-right: var(--edge); }
+  .talk.aside { left: 50%; right: auto; translate: -50% 0; width: min(660px, calc(100vw - 24px)); }
+  .talk.aside .talk-line { max-height: 16em; transition: max-height 0.6s, opacity 0.3s; }
+  .talk.aside.quiet:not(.chat) .talk-line { max-height: 0; min-height: 0; opacity: 0; }
+}
+@media (max-width: 480px) and (max-height: 480px) {
+  .talk-line { max-height: 4.2em; overflow-y: auto; }
+  .hint { display: none; }
+}
+@media (pointer: coarse) {
+  .credit dt button { padding: 0.55rem 0; }
+  .credit .go { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
+  .credit dd a { margin: 0; padding: 0.55rem 0; }
+  .contact a { display: inline-block; padding: 0.4rem 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition-duration: 0.01s !important; }
@@ -312,4 +358,5 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 }
 @media (forced-colors: active) {
   .talk, .talk.chat { border: 1px solid; }
+  .corner button { background: Canvas; }
 }

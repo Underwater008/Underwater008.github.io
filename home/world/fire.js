@@ -579,11 +579,11 @@ void main() {
     float curl = (0.035 + 0.55 * h) * (0.35 + 0.65 * abs(sin(h * (10.0 + 3.0 * n) - t * (0.30 + 0.07 * n) + n * 2.1)));
     float c = (0.03 + 0.4 * h) * sin(h * (6.0 + 2.0 * n) - t * 0.33 + n * 2.4);
     float inside = curl * curl - (x - c) * (x - c);
-    float thin = 0.0012 + 0.05 * h * h;
+    float thin = 0.0012 + 0.35 * h * h;
     d += (inside > 0.0 ? 1.0 / sqrt(inside + thin) : exp(inside / thin) / sqrt(thin)) * curl * 0.34;
   }
   // over flames it only shows above their tips; from embers it rises straight away
-  d *= smoothstep(0.0, 0.03, h - 0.075 * uSize) * pow(max(1.0 - h, 0.0), 1.6) * (0.55 + 0.9 * fbm(vec2(x * 3.0 + 5.0, h * 14.0 - t * 0.5)));
+  d *= smoothstep(0.0, 0.12, h - 0.05 * uSize) * pow(max(1.0 - 1.7 * h, 0.0), 1.6) * (0.55 + 0.9 * fbm(vec2(x * 3.0 + 5.0, h * 14.0 - t * 0.5)));
   d *= 1.0 + 1.3 * exp(-h * 9.0);
   d *= 1.0 - smoothstep(0.32, 0.5, abs(vQ.x) / mix(1.0, 6.0, h));
   d *= mix(1.0, 0.12, uPicture * smoothstep(0.02, 0.09, h) * (1.0 - smoothstep(0.35, 0.5, h)));

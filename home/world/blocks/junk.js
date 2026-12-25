@@ -8,7 +8,7 @@
 import { CylinderGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, Path, Quaternion, ShaderMaterial, Shape, SphereGeometry, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp, smooth } from '../../story.js';
-import { NOISE_GLSL } from '../look.js';
+import { BUMP_GLSL, NOISE_GLSL } from '../look.js';
 
 const HALF = 0.4;
 const THICK = 0.07; // of the boards
@@ -51,15 +51,6 @@ function painted(name, { uniforms, vertexPars = '', vertex = '', pars, paint }) 
   material.customProgramCacheKey = () => name;
   return material;
 }
-
-const BUMP_GLSL = /* glsl */ `
-vec3 bump(vec3 n, float height) {
-  vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
-  vec3 a = cross(py, n), b = cross(n, px);
-  float det = dot(px, a);
-  return normalize(abs(det) * n - sign(det) * (dFdx(height) * a + dFdy(height) * b));
-}
-`;
 
 // ---------------------------------------------------------------------------------
 // The crate: six boards, four of them with a window. JUNK is routed into them and painted white.

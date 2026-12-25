@@ -12,30 +12,40 @@ npx vite
 ## Change things
 
 **Words, facts, links** all live in [`content.js`](content.js): the seven works, the credits list,
-Woulder's lines, the suggested questions, the small talk. Save and the page updates. After a
-change, run this so the live chat knows about it too (then deploy the function again):
+what is borrowed from others, Woulder's lines, the suggested questions, the small talk, the answers in
+Chinese. Save and the page updates. After a change, run this so the live chat knows about it too (then
+deploy the function again):
 
 ```bash
 npm run chat:knowledge
 ```
 
 **The films in the smoke** are `public/home/clips/<id>.mp4` with a `<id>.webp` poster: 1280×720,
-silent, 8 to 10 seconds. `home/lab/make-clips.sh` shows how the current ones were cut.
+silent, 8 to 10 seconds. `<id>-small.mp4` is the same film for phones, 640×360; without one they show
+the poster only. `home/lab/make-clips.sh` shows how the current ones were cut.
 
 **The still pictures** (the link preview, and the page people see without WebGL) are photographs of the
 film. After changing how things look, take them again: `node home/lab/make-stills.mjs`.
 
-**Swap or add a block.** Blocks appear in the order of `works` in `content.js`; the last one is the
-long block on top of the gate.
+**Swap a block.** There are always seven, because the gate is built from them. They appear in the order
+of `works` in `content.js`; the last one is the long block on top of the gate.
 
-1. Give the work an entry in `content.js`.
+1. Give the work an entry in `content.js`, in the place of another.
 2. Copy the closest file in `world/blocks/` to `world/blocks/<id>.js` and make it yours. It returns
    `{ object, size, update(stage, focus) }`; `focus` is 1 while Woulder is showing it.
 3. List it in `world/index.js`.
-4. Add its clip.
+4. Add its two clips and the poster.
+
+A work that leaves the boat can go to the list in the credits, `archive` in `content.js`.
 
 **When things happen** is one file, [`story.js`](story.js): a pure function from scroll position to
 where everything is, with one staging for wide screens and one for tall ones.
+
+## The picture book
+
+Without scripts, without a graphics card, in a very small window or after two crashes of the graphics
+driver, visitors get the same page as a picture book, with the chat. `?book` at the end of the address
+opens it anywhere, `?film` insists on the film.
 
 ## Turn on the live chat
 
@@ -50,9 +60,10 @@ server and never reaches the browser. The address the page calls is in [`config.
 | `render.js` | turns `content.js` into the HTML inside `index.html` at build time |
 | `main.js` | connects scrolling, story, world and dialogue |
 | `styles.css` | captions, dialogue box, credits, and the page people see without WebGL |
-| `ui/` | dialogue box, chat, scrolling, sound |
+| `ui/` | dialogue box, chat, scrolling, sound; `distress.js` notices when somebody needs help and not a joke |
 | `world/` | everything on the beach; `env.js` is the light, `post.js` the camera and the terminal look |
 | `lab/` | a workbench for single parts, screenshots, tests |
+| [`SOURCES.md`](SOURCES.md) | where every picture, film and typeface comes from, and the licences |
 
 ## Look and check
 

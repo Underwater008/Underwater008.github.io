@@ -26,7 +26,7 @@ const SPOTS = {
       [-3.75, 0.55, -0.7, 0.6], [2.2, 4.1, -0.25, 0.62], [4.4, 1.9, 0.9, 0.58], [-6.1, 1.2, -0.3, 0.6],
     ],
     flowers: [
-      [-5.4, -1.75, 0.42, 16], [-2.2, -1.7, 0.45, 18], [-4.4, -1.62, 0.2, 4], [-3.4, -1.62, 0.2, 4], [2.32, 1.3, 0.14, 2], [3.6, 1.15, 0.3, 6],
+      [-5.75, -1.85, 0.3, 16], [-2.2, -1.7, 0.45, 18], [-4.12, -1.72, 0.1, 4], [-3.4, -1.62, 0.2, 4], [2.32, 1.3, 0.14, 2], [3.6, 1.15, 0.3, 6],
       [2.95, 2.5, 0.35, 8], [4.0, 3.0, 0.4, 8], [2.2, 4.85, 0.45, 15], [-3.1, 4.5, 0.55, 13], [-6.4, 0.6, 0.9, 10],
     ],
   },
@@ -233,7 +233,7 @@ void main() {
     float a = mix(0.75, 1.20, open), b = mix(-0.72, 1.46 + 0.35 * own, open), at = a + (b - a) * u;
     vec2 c = arc(a, b, u) * size;
     float wide = 0.92 * sqrt(max(u * (1.0 - u), 0.0)) * mix(0.7, 1.0, smoothstep(0.0, 0.55, u)) * mix(0.5, 1.0 + 0.1 * own, open) * size;
-    float bend = mix(0.21, 1.1, open) * size, w = position.y * wide / bend;
+    float bend = max(mix(0.21, 1.1, open) * size, 1e-5), w = position.y * wide / bend;
     pos = stem + axis * (c.y + 0.004 + 0.004 * k * (1.0 - open)) + outward * (c.x + 0.13 * size - bend * (1.0 - cos(w))) + along * bend * sin(w);
     n = normalize(cross(along * cos(w) - outward * sin(w), outward * sin(at) + axis * cos(at)));
   } else if (aKind == 1.0) { // the yolk
@@ -260,7 +260,7 @@ const FLOWER_FRAGMENT = /* glsl */ `
 varying vec3 vNormal, vPart;
 void main() {
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
-  float u = vPart.y;
+  float u = clamp(vPart.y, 0.0, 1.0); // interpolation runs past the ends on the outline
   vec3 c, through; // colour from the front, and of the light that comes through from behind
   if (vPart.x < 0.5) {
     float vein = 0.95 + 0.05 * sin(vPart.z * 11.0 + 3.0 * u);

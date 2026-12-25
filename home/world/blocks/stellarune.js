@@ -6,7 +6,7 @@
 
 import { AdditiveBlending, BufferGeometry, Color, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, LinearMipmapLinearFilter, Matrix3, Mesh, MeshStandardMaterial, PlaneGeometry, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { mix, smooth } from '../../story.js';
-import { NOISE_GLSL, seeded } from '../look.js';
+import { BUMP_GLSL, NOISE_GLSL, seeded } from '../look.js';
 
 const HALF = 0.4;
 
@@ -125,6 +125,7 @@ uniform vec2 uCell[6];
 uniform vec3 uDeep[6], uHot[6], uStone, uWash, uWorn, uInk;
 uniform float uGlow[6], uClock;
 ${NOISE_GLSL}
+${BUMP_GLSL}
 
 // Everything about the cuts is measured in face units: 1 is half the die.
 const float DEPTH = 0.085;
@@ -143,13 +144,6 @@ vec3 lookInto(vec2 p, vec3 eye) {
   float room = 1.0 / (length(slide) + 1.0 / SLOPE), z = 0.0;
   for (int i = 0; i < STEPS; i++) z = min(z + max(cutAt(p + slide * z) - z / SLOPE, 0.0) * room, DEPTH);
   return vec3(p + slide * z, z);
-}
-
-vec3 bump(vec3 n, float height) {
-  vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
-  vec3 a = cross(py, n), b = cross(n, px);
-  float det = dot(px, a);
-  return normalize(abs(det) * n - sign(det) * (dFdx(height) * a + dFdy(height) * b));
 }
 
 void carve(inout vec3 colour, inout vec3 n, inout float rough, inout vec3 light) {

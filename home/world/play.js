@@ -13,17 +13,17 @@ const STEP = 1 / 120;
 /**
  * @param {object} o
  * @param {import('three').Camera} o.camera
+ * @param {(ray: Raycaster) => number} o.toWoulder  how far away Woulder is along a line of sight
  * @param {(force: number) => void} o.onKnock  something hit something
  * @param {() => void} o.onCrash               the gate came down
  * @param {() => void} o.onBump                a block hit Woulder
  */
-export function createPlay({ camera, onKnock, onCrash, onBump }) {
+export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump }) {
   let mode = 'story'; // story → play → home → story
   let world, blocks, floor, hand, golem;
   let grip = null; // { block, joint, plane, target }
   let home = null; // { t, from: [{ pos, quat }] }
   let crashed = false;
-  let touched = { index: -1, ago: 0 }; // the last block picked up
   let accumulator = 0;
 
   const ray = new Raycaster();
@@ -68,6 +68,8 @@ export function createPlay({ camera, onKnock, onCrash, onBump }) {
       const body = new Body({ mass: i === BLOCKS - 1 ? 1.7 : 1, material: toy, shape: new Box(new Vec3(...HALF(i))), linearDamping: 0.03, angularDamping: 0.08, sleepSpeedLimit: 0.12, sleepTimeLimit: 0.6 });
       body.position.copy(b.pos);
       body.quaternion.copy(b.quat);
+      body.previousPosition.copy(b.pos);
+      body.previousQuaternion.copy(b.quat);
       body.addEventListener('collide', (e) => {
         const force = Math.abs(e.contact.getImpactVelocityAlongNormal());
         if (force > 0.7) onKnock(smooth(0.5, 7, force));
@@ -95,7 +97,7 @@ export function createPlay({ camera, onKnock, onCrash, onBump }) {
     mode = 'home';
   }
 
-  /** Which block is under the pointer? x, y in -1..1. */
+  /** Which block is under the pointer? x, y in -1..1. None if Woulder stands in front of it. */
   function under(stage, x, y) {
     ray.setFromCamera(ndc.set(x, y), camera);
     let best = null;
@@ -119,7 +121,7 @@ export function createPlay({ camera, onKnock, onCrash, onBump }) {
       const distance = at.distanceTo(ray.ray.origin);
       if (!best || distance < best.distance) best = { index: i, point, at, distance };
     });
-    return best;
+    return best && best.distance < toWoulder(ray) ? best : null;
   }
 
   function grab(stage, x, y) {
@@ -142,7 +144,6 @@ export function createPlay({ camera, onKnock, onCrash, onBump }) {
       offset: new Vector3().copy(block.position).sub(hit.at),
       target: new Vector3().copy(block.position),
     };
-    touched = { index: hit.index, ago: 0 };
     return true;
   }
 
@@ -214,11 +215,16 @@ export function createPlay({ camera, onKnock, onCrash, onBump }) {
           world.step(STEP);
           accumulator -= STEP;
         }
-        stage.blocks.forEach((b, i) => { b.pos.copy(blocks[i].position); b.quat.copy(blocks[i].quaternion); });
+        // Pictures and steps do not keep the same time, so show where the blocks are in between.
+        const k = accumulator / STEP;
+        stage.blocks.forEach((b, i) => {
+          const { position, previousPosition, quaternion, previousQuaternion } = blocks[i];
+          b.pos.copy(previousPosition).lerp(v.copy(position), k);
+          b.quat.copy(previousQuaternion).slerp(q.copy(quaternion), k);
+        });
         // Down it comes. (Setting the top block down by hand is not a crash.)
-        touched.ago = grip ? 0 : touched.ago + dt;
-        const top = BLOCKS - 1, byHand = touched.index === top && touched.ago < 1.5;
-        if (!crashed && !byHand && blocks[top].position.y < 1.7) { crashed = true; onCrash(); }
+        const top = BLOCKS - 1;
+        if (!crashed && blocks[top].position.y < 1.7) { crashed = true; if (grip?.index !== top) onCrash(); }
       } else {
         // Home, one after another, in a small arc.
         home.t += dt;

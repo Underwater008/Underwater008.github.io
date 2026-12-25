@@ -3,17 +3,49 @@
 //   chat   the same box as a terminal: opens when you type, closes when you scroll on
 // The typeface has axes for exactly this, so the change is a morph, not a swap.
 
-import { asks, works } from '../content.js';
-import { createBrain, MAX_QUESTION } from './brain.js';
+import { archive, asks, person, works } from '../content.js';
+import { createBrain, isChinese, MAX_QUESTION } from './brain.js';
 
 const el = (tag, className, props = {}) => Object.assign(document.createElement(tag), { className }, props);
+
+/** For the voice of a screen reader, and for the shapes of the characters. */
+const tongue = (text) => (isChinese(text) ? 'zh' : 'en');
 
 /** "a *name* here" → [{ text, name }] */
 const segments = (line) => line.split('*').map((text, i) => ({ text, name: i % 2 === 1 })).filter((s) => s.text);
 
+// Addresses Woulder may mention, and where they lead. Anything else stays plain text.
+const HOST = 'underwater008.github.io';
+const ADDRESSES = [
+  [person.email, `mailto:${person.email}`],
+  ['findahelpline.com', 'https://findahelpline.com/'],
+  [person.github.replace('https://', ''), person.github],
+  ...[...works.flatMap((w) => w.links), ...archive.flatMap((g) => g.items).filter((i) => i.href)].map(({ href }) => (href[0] === '/' ? [HOST + href, href] : [href.replace('https://', ''), href])),
+].sort((a, b) => b[0].length - a[0].length);
+
+/** Makes the addresses in a finished line clickable. */
+function linkUp(element) {
+  for (const span of element.children) {
+    const text = span.textContent, parts = [];
+    const plain = text.replace(/[A-Z]/g, (c) => c.toLowerCase()); // toLowerCase() makes a Turkish İ longer, and moves every link after it
+    let from = 0;
+    while (from < text.length) {
+      const next = ADDRESSES.map(([name, href]) => ({ name, href, at: plain.indexOf(name.toLowerCase(), from) }))
+        .filter((n) => n.at >= 0).sort((a, b) => a.at - b.at || b.name.length - a.name.length)[0];
+      if (!next) break;
+      const link = el('a', '', { href: next.href, textContent: text.slice(next.at, next.at + next.name.length) });
+      if (/^https/.test(next.href)) Object.assign(link, { target: '_blank', rel: 'noopener' });
+      parts.push(text.slice(from, next.at), link);
+      from = next.at + next.name.length;
+    }
+    if (parts.length) span.replaceChildren(...parts, text.slice(from));
+  }
+}
+
 /**
  * Types a line into an element, a letter at a time. The untyped rest is already laid out
- * but invisible, so words never jump to the next row.
+ * but invisible, so words never jump to the next row. `start` resolves to true once the
+ * line is complete, or to false if another one came first.
  */
 function createTyper({ onLetter, instant }) {
   let run = null;
@@ -40,9 +72,11 @@ function createTyper({ onLetter, instant }) {
   };
   return {
     get busy() { return !!run && (run.shown < run.length || run.open); },
+    /** What is still to come. It begins where the next letter will be. */
+    get rest() { return run?.spans.find((s) => s.off.data)?.off.parentNode; },
     /** `open` lines may still grow (streamed answers). */
     start(target, line, { open = false, speed = 42 } = {}) {
-      run?.done();
+      this.stop();
       return new Promise((done) => {
         run = { target, shown: 0, wait: 0, speed, open, done };
         build(line);
@@ -61,7 +95,7 @@ function createTyper({ onLetter, instant }) {
       run.shown = run.length;
       paint();
     },
-    stop() { run?.done(); run = null; },
+    stop() { this.finish(); run?.done(false); run = null; },
     update(dt) {
       if (!run) return;
       if (run.shown < run.length) {
@@ -76,7 +110,7 @@ function createTyper({ onLetter, instant }) {
         paint();
       } else if (!run.open && !run.settled) {
         run.settled = true;
-        run.done();
+        run.done(true);
       }
     },
   };
@@ -108,24 +142,29 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
   const box = el('aside', 'talk hidden');
   box.setAttribute('aria-label', 'Talk to Woulder');
   const name = el('p', 'talk-name', { textContent: 'Woulder' });
-  const log = el('div', 'talk-log');
+  const log = el('div', 'talk-log', { tabIndex: -1, role: 'group', ariaLabel: 'Conversation' });
   const says = el('p', 'talk-line');
   says.setAttribute('aria-hidden', 'true');
-  const spoken = el('p', 'sr-only');
-  spoken.setAttribute('aria-live', 'polite');
   const next = el('button', 'talk-next', { type: 'button', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5 12 16l7-7.5" /></svg>' });
   next.setAttribute('aria-label', 'Continue');
   const chips = el('div', 'talk-chips');
   const form = el('form', 'talk-form');
-  form.innerHTML = `<label class="sr-only" for="ask">Ask Woulder a question</label><span class="prompt" aria-hidden="true">&gt;</span>
+  form.innerHTML = `<label class="sr-only" for="ask">Ask Woulder anything</label><span class="prompt" aria-hidden="true">&gt;</span>
     <input id="ask" name="ask" type="text" maxlength="${MAX_QUESTION}" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Ask Woulder anything">
     <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg></button>`;
   const input = form.querySelector('input');
-  const note = el('p', 'talk-note', { textContent: 'Answers are written by an AI and can be wrong.' });
+  const note = el('p', 'talk-note', { textContent: 'Answers come from an AI and can be wrong. Your questions are sent to OpenAI.' });
   const close = el('button', 'talk-close', { type: 'button', textContent: 'esc' });
-  close.setAttribute('aria-label', 'Close the chat');
-  box.append(name, close, log, says, next, chips, form, note, spoken);
-  document.body.append(box);
+  close.setAttribute('aria-label', 'Esc, close the chat');
+  box.append(name, close, log, says, next, chips, form, note);
+
+  // For screen readers: a line is read out once the page has come to rest, because a trip across
+  // the beach passes ten of them. Outside the box, which is closed to them while it is hidden.
+  const spoken = el('p', 'sr-only spoken');
+  spoken.setAttribute('aria-live', 'polite');
+  let unread = null, rested = 0;
+  const announce = (text) => { unread = text.replace(/\*/g, ''); rested = 0; };
+  document.querySelector('#story').before(box, spoken); // the keyboard comes here first, then to the links of the works
 
   const typer = createTyper({
     instant: reduced,
@@ -138,8 +177,7 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
   // ---- story mood
   function speak(text) {
     box.classList.remove('done', 'quiet');
-    spoken.textContent = text.replace(/\*/g, '');
-    typer.start(says, text).then(() => { box.classList.add('done'); since = 0; });
+    typer.start(says, text).then((whole) => { if (whole) { box.classList.add('done'); since = 0; } });
   }
 
   // ---- chat mood
@@ -152,19 +190,34 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
     offer();
     onChat(true);
   }
-  function closeChat({ blur = true } = {}) {
+  /** `back`: the keyboard goes back to where the story goes on. */
+  function closeChat({ back = false } = {}) {
     if (mood === 'story') return;
     mood = 'story';
     waiting?.abort();
     waiting = null;
     typer.stop();
     box.classList.remove('chat', 'thinking');
-    if (blur) input.blur();
+    input.blur();
     log.replaceChildren();
     onChat(false);
     speak(line);
     typer.finish();
+    if (back) next.focus({ preventScroll: true });
   }
+
+  // Keeps the letter being typed in view, unless somebody is reading further up.
+  let following = true;
+  const follow = () => {
+    if (!following) return;
+    const letter = typer.rest?.getClientRects()[0];
+    log.scrollTop = letter ? log.scrollTop + Math.max(0, letter.bottom - log.getBoundingClientRect().bottom) : log.scrollHeight;
+  };
+  for (const hand of ['wheel', 'touchmove', 'keydown']) log.addEventListener(hand, () => { following = false; }, { passive: true });
+
+  /** After a tap on something in the box you can type on, except on a phone, where that would open the keyboard. */
+  const hovers = matchMedia('(hover: hover)');
+  const stay = () => (hovers.matches ? input : log).focus({ preventScroll: true });
 
   /** Suggested questions, as a numbered menu. */
   function offer() {
@@ -173,7 +226,7 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
     const list = [...(here?.asks ?? []), ...asks].map((a) => a.q).filter((q) => !asked.has(q)).slice(0, 3);
     chips.replaceChildren(...list.map((q) => {
       const b = el('button', 'chip', { type: 'button', textContent: q });
-      b.addEventListener('click', () => ask(q));
+      b.addEventListener('click', () => { ask(q); stay(); });
       return b;
     }));
   }
@@ -184,18 +237,23 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
     openChat();
     input.value = '';
     chips.replaceChildren();
-    const q = el('p', 'q', { textContent: question });
+    const q = el('p', 'q', { textContent: question, lang: tongue(question) });
     const a = el('p', 'a');
     a.setAttribute('aria-hidden', 'true');
     log.append(q, a);
     while (log.children.length > 8) log.firstChild.remove();
     log.scrollTop = log.scrollHeight;
+    following = true;
     box.classList.add('thinking');
     const me = (waiting = new AbortController());
     let started = false;
     const begin = (text, open) => {
-      if (!started) { started = true; box.classList.remove('thinking'); typer.start(a, text, { open, speed: 70 }).then(() => (log.scrollTop = log.scrollHeight)); }
+      a.lang = tongue(text);
+      if (!started) { started = true; box.classList.remove('thinking'); typer.start(a, text, { open, speed: 70 }).then((whole) => { if (whole) follow(); linkUp(a); }); }
       else typer.grow(text, open);
+      if (open) return;
+      a.removeAttribute('aria-hidden');
+      announce(text);
     };
     try {
       const patience = brain.live ? 0 : 420; // the notes answer at once; a moment's thought reads better
@@ -205,7 +263,6 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
       ]);
       if (me.signal.aborted) return;
       begin(answer.text, false);
-      spoken.textContent = answer.text.replace(/\*/g, '');
       const work = works.find((w) => w.id === answer.show);
       if (work && work.id !== context) {
         const go = el('button', 'show', { type: 'button', textContent: `Show me ${work.title}` });
@@ -216,23 +273,40 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
       if (e.name !== 'AbortError') begin('The wind took that one. Ask me again?', false);
     } finally {
       if (waiting === me) { waiting = null; box.classList.remove('thinking'); if (mood === 'chat') offer(); box.classList.toggle('live', brain.live); }
-      log.scrollTop = log.scrollHeight;
     }
   }
 
   // ---- events
   form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
   input.addEventListener('focus', openChat);
+  // Safari scrolls the whole page to a field it puts the keyboard under. The box moves up by itself, so ask it not to.
+  let finger = null;
+  input.addEventListener('touchstart', (e) => { finger = e.changedTouches[0]; }, { passive: true });
+  input.addEventListener('touchend', (e) => {
+    const { clientX, clientY } = e.changedTouches[0];
+    if (!e.cancelable || document.activeElement === input || Math.hypot(clientX - finger.clientX, clientY - finger.clientY) > 9) return;
+    e.preventDefault();
+    input.focus({ preventScroll: true });
+  });
   next.addEventListener('click', () => (typer.busy ? typer.finish() : onNext()));
-  close.addEventListener('click', () => closeChat());
+  close.addEventListener('click', () => closeChat({ back: true }));
   says.addEventListener('click', () => typer.finish());
-  box.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeChat(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && !e.isComposing && e.keyCode !== 229) closeChat({ back: true }); }); // 229: Safari, while composing
+  box.addEventListener('focusout', (e) => { if (e.relatedTarget && !box.contains(e.relatedTarget)) closeChat(); });
 
-  // Sit on top of the on-screen keyboard.
+  // Sit on top of the on-screen keyboard, and fit into what it leaves. (Zooming in makes the view smaller, too.)
   const view = window.visualViewport;
-  const lift = () => box.style.setProperty('--keyboard', `${Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))}px`);
-  view?.addEventListener('resize', lift);
-  view?.addEventListener('scroll', lift);
+  function fit() {
+    const zoomed = view.scale > 1.01, room = zoomed ? window.innerHeight : view.height;
+    box.style.setProperty('--room', `${Math.round(room)}px`);
+    box.style.setProperty('--keyboard', `${zoomed ? 0 : Math.max(0, Math.round(window.innerHeight - view.height - view.offsetTop))}px`);
+    box.classList.toggle('tight', room < 420);
+  }
+  if (view) {
+    view.addEventListener('resize', fit);
+    view.addEventListener('scroll', fit);
+    fit();
+  }
 
   return {
     element: box,
@@ -241,7 +315,11 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
     /** 0..1, how open the mouth is right now */
     get mouth() { return mouth; },
     openChat, closeChat, ask,
-    show(on) { box.classList.toggle('hidden', !on); box.inert = !on; },
+    show(on) {
+      box.classList.toggle('hidden', !on);
+      box.inert = !on;
+      if (!on && lineKey) { lineKey = ''; unread = null; spoken.textContent = ''; } // next time it is said again
+    },
     /** Set what Woulder says here. Same key twice does nothing. */
     say(key, text, { id = null, more = true } = {}) {
       context = id;
@@ -249,10 +327,14 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
       if (key === lineKey) return;
       lineKey = key;
       line = text;
-      if (mood === 'story') speak(text); else offer();
+      if (mood === 'story') { speak(text); announce(text); } else offer();
     },
-    update(dt) {
+    /** `moving`: the page is on its way somewhere. */
+    update(dt, moving = false) {
       typer.update(dt);
+      if (mood === 'chat' && typer.busy) follow();
+      rested = moving ? 0 : rested + dt;
+      if (unread !== null && rested > 0.7) { spoken.lang = tongue(unread); spoken.textContent = unread; unread = null; }
       mouth = Math.max(0, mouth - dt * 9);
       // Said and read: in the credits on a phone the box then makes room for the text.
       since += dt;

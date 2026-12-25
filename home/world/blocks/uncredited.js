@@ -255,14 +255,17 @@ vec3 toWorld(vec3 d) { return normalize(mat3(modelMatrix) * d); }
 
 void main() {
   mat3 turn = mat3(modelMatrix) / length(modelMatrix[0]); // from the glass into level space
-  vec3 dir = normalize(vLocal - vEye);
+  const float WALL = ${(BLOCK / 2).toFixed(3)};
+  vec3 local = clamp(vLocal, -WALL, WALL); // on the outline of the block, interpolation runs past its edge
+  vec3 dir = normalize(local - vEye);
+  dir += 1e-5 * vec3(lessThan(abs(dir), vec3(1e-5)));
   vec3 n = normalize(vSide);
-  vec3 far = (sign(dir) * ${(BLOCK / 2).toFixed(3)} - vLocal) / dir;
-  float reach = min(far.x, min(far.y, far.z));
-  vec3 out_ = vLocal + dir * reach;
+  vec3 far = (sign(dir) * WALL - local) / dir;
+  float reach = max(min(far.x, min(far.y, far.z)), 0.0);
+  vec3 out_ = local + dir * reach;
 
   // how long the view stays in the air: down to the sea, taken as a slope without its waves
-  vec3 from = turn * vLocal, ray = turn * dir;
+  vec3 from = turn * local, ray = turn * dir;
   float above = from.y - swell(BOAT) - climb(from.xz - BOAT), fall = ray.y - climb(ray.xz);
   float a = above > 0.0 ? 0.0 : fall > 0.0 ? -above / fall : reach;
   float b = above > 0.0 && fall < 0.0 ? min(reach, above / -fall) : reach;
@@ -293,7 +296,7 @@ void main() {
   // the far edges of the glass, where nothing hides them
   float width = max(0.004, length(fwidth(vLocal)) * 0.7);
   if (open) {
-    vec3 e = ${(BLOCK / 2).toFixed(3)} - abs(out_);
+    vec3 e = max(WALL - abs(out_), 0.0);
     float line = exp(-max(min(e.x, e.y), min(max(e.x, e.y), e.z)) / width);
     vec3 side = normalize(sign(out_) * exp(-e * 40.0));
     c = mix(c, lightAt((modelMatrix * vec4(out_, 1.0)).xyz, toWorld(side)) * 0.35 + vec3(0.010, 0.022, 0.022), line * 0.7);

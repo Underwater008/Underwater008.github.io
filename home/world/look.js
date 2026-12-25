@@ -24,6 +24,16 @@ float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2
 float fbm(vec3 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.03+vec3(17.1,9.2,5.3); a*=.5; } return s; }
 `;
 
+/** Dents in a surface that has none: tilts the normal by the slope of `height`, in metres. For MeshStandardMaterial. */
+export const BUMP_GLSL = /* glsl */ `
+vec3 bump(vec3 n, float height) {
+  vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
+  vec3 a = cross(py, n), b = cross(n, px);
+  float det = dot(px, a);
+  return normalize(abs(det) * n - sign(det) * (dFdx(height) * a + dFdy(height) * b));
+}
+`;
+
 /** Block-world palette. sRGB. */
 export const PAINT = {
   stone: '#a9a797', stoneDark: '#6f6f69', moss: '#6f9a3c', mossLight: '#b9cf52',

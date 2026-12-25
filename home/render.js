@@ -2,8 +2,10 @@
 // complete before any script runs: for search engines, screen readers, slow phones and
 // browsers without WebGL. With WebGL the same elements become the captions of the film.
 
-import { archive, lines, person, quote, thanks, works } from './content.js';
-import { BEAT } from './story.js';
+import { archive, borrowed, lines, person, quote, thanks, works } from './content.js';
+import { BEAT, BLOCKS } from './story.js';
+
+if (works.length !== BLOCKS) throw new Error(`content.js needs exactly ${BLOCKS} works, because the gate is built from ${BLOCKS} blocks. It has ${works.length}.`);
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const plain = (s) => esc(s.replace(/\*/g, ''));
@@ -19,6 +21,7 @@ const beat = (n, id, body, cls = '') => `
 
 const title = () => beat(BEAT.title, 'top', `
         <h1>${esc(person.name)}</h1>
+        <p class="trade">${esc(person.trade)}</p>
         <p>${esc(person.tagline)}</p>`, 'title');
 
 const crossing = () => beat(BEAT.crossing, 'crossing', `
@@ -27,11 +30,13 @@ const crossing = () => beat(BEAT.crossing, 'crossing', `
 const hello = () => beat(BEAT.hello, 'woulder', `
         <p class="said">${plain(lines.hello)}</p>`, 'hello');
 
+const role = (w) => `<span class="did">${tidy(w.role)}${w.with ? ',' : ''}</span>${w.with ? ` <span class="with">${tidy(w.with)}</span>` : ''}`;
+
 const work = (w, i) => beat(BEAT.works + i, w.id, `
         <img class="poster" src="/home/clips/${w.id}.webp" alt="${esc(w.alt)}" width="960" height="540" loading="lazy" decoding="async">
         <h2>${name(w.title)}</h2>
         <p class="what">${tidy(w.kind)}, ${esc(w.year)}</p>
-        <p class="role">${tidy(w.role)}</p>
+        <p class="role">${role(w)}</p>
         <p class="said">${plain(w.line)}</p>
         <p class="links">${w.links.map(link).join(' ')}</p>`, 'work');
 
@@ -39,9 +44,16 @@ const gate = () => beat(BEAT.gate, 'gate', `
         <blockquote><p>${esc(lines.epigraph.text)}</p><cite>${esc(lines.epigraph.source)}</cite></blockquote>
         <p class="said">${plain(lines.gateBook)}</p>`, 'gate quote');
 
+// Where a row in the credits leads.
+const go = (links) => `<span class="go">${links.map(link).join(' ')}</span>`;
+
 // A name in the credits. With scripts it is a button that asks Woulder about it.
 const credit = (item, id) => `
-            <div class="credit"><dt data-ask="${esc(id)}">${esc(item.title)}</dt><dd>${esc(item.note)}${item.href ? ` ${link({ href: item.href, label: 'Open' })}` : ''}</dd></div>`;
+            <div class="credit"><dt data-ask="${esc(id)}">${esc(item.title)}</dt><dd>${esc(item.note)}${item.href ? ` ${go([{ href: item.href, label: 'Open' }])}` : ''}</dd></div>`;
+
+// Something by somebody else, with its maker and licence.
+const loan = ({ title, href, note, licence }) => `
+            <div class="credit"><dt>${href ? link({ label: title, href }) : esc(title)}</dt><dd>${esc(note)}${licence ? ` ${go([licence])}` : ''}</dd></div>`;
 
 const credits = () => `
     <section class="beat credits" id="about" data-beat="${BEAT.credits}">
@@ -51,7 +63,7 @@ const credits = () => `
         <div class="group">
           <h3>Seven blocks</h3>
           <dl>${works.map((w) => `
-            <div class="credit"><dt data-ask="${w.id}">${name(w.title)}</dt><dd>${tidy(w.kind)}, ${esc(w.year)}. ${w.links.map(link).join(' ')}</dd></div>`).join('')}
+            <div class="credit"><dt data-ask="${w.id}">${name(w.title)}</dt><dd>${tidy(w.kind)}, ${esc(w.year)}. ${role(w)}. ${go(w.links)}</dd></div>`).join('')}
           </dl>
         </div>${archive.map((g) => `
         <div class="group">
@@ -59,6 +71,11 @@ const credits = () => `
           <dl>${g.items.map((item) => credit(item, item.title)).join('')}
           </dl>
         </div>`).join('')}
+        <div class="group borrowed">
+          <h3>Borrowed</h3>
+          <dl>${borrowed.map(loan).join('')}
+          </dl>
+        </div>
         <div class="group contact">
           <h3>Say hello</h3>
           <p><a href="mailto:${esc(person.email)}">${esc(person.email)}</a></p>
@@ -73,7 +90,8 @@ const credits = () => `
 export const renderStory = () => [title(), crossing(), hello(), ...works.map(work), gate(), credits()].join('\n');
 
 export function renderHead() {
-  const description = `${person.name}: ${person.tagline} ${works.map((w) => w.title).join(', ')}.`;
+  const intro = `${person.trade}. ${person.tagline}`;
+  const description = `${person.name}. ${intro} ${works.map((w) => w.title).join(', ')}.`;
   const url = 'https://underwater008.github.io/';
   return `
   <title>${esc(person.name)}</title>
@@ -82,7 +100,10 @@ export function renderHead() {
   <meta property="og:type" content="website">
   <meta property="og:url" content="${url}">
   <meta property="og:title" content="${esc(person.name)}">
-  <meta property="og:description" content="${esc(person.tagline)}">
+  <meta property="og:description" content="${esc(intro)}">
   <meta property="og:image" content="${url}home/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Night over a black beach. Red threads tie a small paper boat to stars that spell XIAO, and a stone golem waits by a campfire.">
   <meta name="twitter:card" content="summary_large_image">`;
 }

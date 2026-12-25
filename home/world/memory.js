@@ -35,7 +35,7 @@ const CLIPS = {
 };
 
 /** Posters for all works, and one video element that plays whichever is being shown. */
-function createFootage(load, renderer) {
+function createFootage(load, renderer, quality) {
   const posters = [];
   function poster(i) {
     if (!works[i]) return null;
@@ -66,7 +66,7 @@ function createFootage(load, renderer) {
     const { id } = works[i];
     playing = i;
     moving = false;
-    video.src = `/home/clips/${id}.mp4#t=${CLIPS[id]?.still ?? 0}`;
+    video.src = `/home/clips/${id}${quality.tier < 2 ? '-small' : ''}.mp4#t=${CLIPS[id]?.still ?? 0}`;
     video.requestVideoFrameCallback?.(arrived);
     video.play().catch(() => {}); // refused or unsupported: the poster stays
   }
@@ -308,7 +308,7 @@ void main() {
 
 export function create({ env, quality, load, renderer }) {
   const object = new Group();
-  const footage = createFootage(load, renderer);
+  const footage = createFootage(load, renderer, quality);
   const uniforms = {
     ...env.uniforms,
     uPoster: { value: null },
@@ -352,7 +352,7 @@ export function create({ env, quality, load, renderer }) {
       const { pos, width } = stage.layout.memory, height = width * RATIO;
       footage.show(index, on, stage.dt);
       const poster = stage.p > 1 && footage.poster(index); // the first one on the way over
-      object.visible = on > 0.001 && !!poster.image?.width;
+      object.visible = on > 0.001 && (stage.warming || !!poster.image?.width);
       if (!object.visible) { uniforms.uLive.value = 0; return; }
       flakes.visible = on < 1;
 

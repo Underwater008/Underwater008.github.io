@@ -8,6 +8,7 @@ export function createSound() {
   let lastThump = 0;
 
   function start() {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback'; // or an iPhone's ring switch mutes it
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const out = ctx.createGain();
     out.gain.value = 0;
@@ -59,6 +60,11 @@ export function createSound() {
     o.start(t);
     o.stop(t + length + 0.02);
   }
+
+  // In another tab or app the sea is not heard.
+  document.addEventListener('visibilitychange', () => {
+    if (on) audio.ctx[document.hidden ? 'suspend' : 'resume']();
+  });
 
   return {
     get on() { return on; },

@@ -52,13 +52,14 @@ function wideLayout(aspect) {
     woulder: v(2.95, 0, 0.55),
     woulderYaw: -0.24,
     gate: v(-3.9, 0, -2.1),
-    boatRest: v(1.35, -0.46, -4.7), // the keel; sea level is -0.35
-    boatYaw: 0.34,
-    memory: { pos: v(0, 2.78, -0.5), width: 4.4, foot: 1.54, widest: 4.4 },
+    boatRest: v(1.85, -0.46, -5.2), // the keel; sea level is -0.35
+    boatYaw: 0.6,
+    memory: { pos: v(0, 2.78, -0.5), width: 4, foot: 1.54, widest: 4 },
+    aside: -0.2, // where the tripod stands while the blocks are unpacked, so that nothing hides anything
     shots: [
       shot([-5, 6, 30], 0, 1, fit(32)), // everything at once: stars, boat, someone waiting by a fire
       shot([0, 5.2, 19.5], 0, -3.5, fit(32)),
-      shot([1.75, 1.35, 6.7], 0.5, -5.4, fit(32)),
+      shot([1, 1.35, 6.7], 6.6, -5.4, fit(32)), // from here the boat fits between the fire and the hand
       shot([0, 2.35, 10.2], 0, -5.5, fit(32)),
       shot([-0.2, 1.45, 10.4], -1, -0.4, fit(32)),
       shot([-0.4, 2.6, 11.4], -2, 24, fit(32)), // credits, over open sky
@@ -73,16 +74,17 @@ function tallLayout(aspect) {
     name: 'tall',
     titleSpan: 9.2,
     titleRise: 11,
-    woulder: v(1.24, 0, 0.35),
+    woulder: v(1.42, 0, 0.35),
     woulderYaw: -0.3,
-    gate: v(0, 0, -2.1),
+    gate: v(-0.45, 0, -2.1),
     boatRest: v(-1.4, -0.46, -5.2),
     boatYaw: 0.3,
     memory: { pos: v(0, 4.4, -0.5), width: 4.1, foot: 3.25, widest: 4.1 },
+    aside: 0.25,
     shots: [
       shot([0, 7, 24], 0, 5, fit(46)),
       shot([0, 5.2, 20], 0, -4, fit(46)),
-      shot([0.42, 1.6, 8.3], -0.5, -5, fit(46)),
+      shot([0.42, 1.65, 9.6], -0.5, -5, fit(46)),
       shot([0, 2.6, 11.8], 0, -3.2, fit(46)),
       shot([0, 1.55, 10.6], 0, 1.4, fit(46)),
       shot([0, 2.4, 11.4], 0, 27, fit(46)),
@@ -118,9 +120,11 @@ export function createLayout(aspect) {
 export function fitMemory(L, lift, head) {
   const m = L.memory, cam = L.shots[3];
   const top = Math.atan((1 - 2 * (lift + head)) * Math.tan((cam.fov * DEG) / 2)) + cam.tilt;
-  const height = clamp(cam.pos.y + (cam.pos.z - m.pos.z) * Math.tan(top) - m.foot, 1, (m.widest * 9) / 16);
+  const room = cam.pos.y + (cam.pos.z - m.pos.z) * Math.tan(top) - m.foot;
+  const foot = m.foot - (L.name === 'tall' ? clamp(1.9 - room, 0, 0.9) : 0); // little room on a small phone: hang it lower
+  const height = clamp(room + m.foot - foot, 1, (m.widest * 9) / 16);
   m.width = (height * 16) / 9;
-  m.pos.y = m.foot + height / 2;
+  m.pos.y = foot + height / 2;
 }
 
 // ---------------------------------------------------------------------------------
@@ -147,7 +151,7 @@ function cameraAt(L, p, t, out) {
   out.fov = mix(out.fov, last.fov, bye);
   // Breathing: a tripod on sand is never perfectly still.
   const working = smooth(2.5, 3, p) * (1 - smooth(9.4, 10, p));
-  out.pos.x += Math.sin(p * 1.9) * 0.28 * working + Math.sin(t * 0.21) * 0.03;
+  out.pos.x += (L.aside - 0.08 * Math.sin(p * 1.9)) * working + Math.sin(t * 0.21) * 0.03;
   out.pos.y += Math.sin(t * 0.17 + 1.3) * 0.02;
   return out;
 }
@@ -157,7 +161,7 @@ function cameraAt(L, p, t, out) {
 
 /** Resting places of the six cubes in the boat, in boat space, scaled down to fit. */
 const CARGO = [
-  [0.56, 1.02, 0.16, 0.5], [-0.56, 1.0, 0.16, -0.35], // top row, out first
+  [0.8, 0.98, 0.1, 0.5], [-0.8, 0.96, 0.1, -0.35], // top row, out first; the sail stands between them
   [0.36, 0.56, 0.24, 0.12], [-0.36, 0.56, 0.24, -0.2],
   [0.88, 0.58, 0.02, -0.5], [-0.88, 0.58, 0.02, 0.42],
 ];
@@ -174,7 +178,7 @@ function boatAt(L, p, t, out) {
   L.boatPath.getPoint(k, out.pos);
   L.boatPath.getTangent(Math.min(k, 0.999), _a);
   const sailing = 1 - smooth(0.86, 1, k);
-  const yaw = Math.atan2(_a.x, _a.z) + Math.PI / 2 - 0.62; // not quite bow on: three points say paper boat from afar
+  const yaw = Math.atan2(_a.x, _a.z) + Math.PI / 2 - 1.05; // not quite bow on: three points say paper boat from afar
   out.yaw = mix(L.boatYaw + 0.12, yaw, sailing);
   out.pos.y += Math.sin(t * 0.9) * 0.09 * sailing + Math.sin(t * 0.7) * 0.012;
   out.roll = Math.sin(t * 0.8 + 0.6) * 0.09 * mix(0.12, 1, sailing);
@@ -246,7 +250,6 @@ function blockAt(L, i, p, t, boat, out) {
 
   out.held = held;
   out.lifted = lift * (1 - carry);
-  out.placed = carry >= 1 ? 1 : 0;
   out.settle = carry; // 0..1, reaches 1 on contact
   out.thread = smooth(-0.62, -0.5, s) * (1 - smooth(0.66, 0.9, s)); // taut only while it carries
   out.visible = !last || boat.cast === 1; // before that, the seventh block is still a boat
@@ -258,10 +261,10 @@ function blockAt(L, i, p, t, boat, out) {
 
 export function createStage() {
   return {
-    p: 0, t: 0, dt: 0, dawn: 0, title: 1, active: -1, presence: 0, flowers: 0, credits: 0,
+    p: 0, t: 0, dt: 0, dawn: 0, title: 1, active: -1, presence: 0, flowers: 0,
     cam: { pos: new Vector3(), heading: 0, tilt: 0, fov: 32 },
     boat: { pos: new Vector3(), quat: new Quaternion(), k: 0, yaw: 0, roll: 0, pitch: 0, sailing: 1, cast: 0 },
-    blocks: Array.from({ length: BLOCKS }, () => ({ pos: new Vector3(), quat: new Quaternion(), scale: 1, held: 0, lifted: 0, placed: 0, settle: 0, thread: 0, show: 1, visible: true })),
+    blocks: Array.from({ length: BLOCKS }, () => ({ pos: new Vector3(), quat: new Quaternion(), scale: 1, held: 0, lifted: 0, settle: 0, thread: 0, show: 1, visible: true })),
     memory: { index: 0, on: 0 },
     woulder: { awake: 0, raise: 0, offer: 0, cheer: 0, look: new Vector3() },
     // Live inputs, set by main.js rather than by the timeline
@@ -279,11 +282,10 @@ export function createStage() {
 export function resolve(stage, L, p, t) {
   stage.p = p;
   stage.t = t;
-  stage.title = 1 - smooth(0.2, 0.9, p);
+  stage.title = 1 - smooth(0.2, 0.68, p);
   // Night holds through six blocks, thins during the seventh, breaks at the gate.
   stage.dawn = 0.3 * smooth(8.3, 9.2, p) + 0.52 * smooth(9.25, 10.05, p) + 0.18 * smooth(10.2, 11.2, p);
   stage.flowers = smooth(9.55, 10.6, p);
-  stage.credits = smooth(10.4, 11, p);
 
   cameraAt(L, p, t, stage.cam);
   boatAt(L, p, t, stage.boat);

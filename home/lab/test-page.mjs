@@ -13,7 +13,7 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} $
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 
-async function open({ chat, before, ...options } = {}) {
+async function open({ chat, before, query = '?scale=0.1', wait = true, missing, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: 900, height: 560 }, ...options });
   const page = await context.newPage();
   if (before) await page.addInitScript(before);
@@ -25,15 +25,19 @@ async function open({ chat, before, ...options } = {}) {
     requests.push(route.request().postDataJSON());
     await route.fulfill({ headers, ...(chat ?? { status: 404, body: '{}' }) });
   });
-  await page.goto(`${base}?scale=0.1`);
-  await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 60000 });
+  if (missing) await page.route(missing, (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto(base + query);
+  if (wait) await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 60000 });
   return { page, errors, requests, done: () => context.close() };
 }
 const beat = (page) => page.evaluate(() => scrollY / document.querySelector('[data-beat]').offsetHeight);
 const go = (page, b) => page.evaluate((n) => scrollTo(0, n * document.querySelector('[data-beat]').offsetHeight), b);
 const until = (page, fn, arg, timeout = 45000) => // patient: without a graphics card everything happens in slow motion
   page.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
-const says = (page) => page.locator('.talk .sr-only[aria-live]').textContent();
+const says = (page) => page.locator('.spoken').textContent();
+const at = (page, b) => until(page, (n) => Math.abs(scrollY / document.querySelector('[data-beat]').offsetHeight - n) < 0.02, b);
+const chatting = (page) => page.evaluate(() => document.querySelector('.talk').classList.contains('chat'));
+const phone = { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true };
 
 const tests = {
   async story() {
@@ -54,7 +58,7 @@ const tests = {
     await page.waitForTimeout(700);
     const name = page.locator('.credits dt button', { hasText: 'Roomba OUT!' });
     await name.click();
-    check('a name in the credits asks Woulder', await until(page, () => /Shiba/.test(document.querySelector('.talk .sr-only[aria-live]').textContent)), (await says(page)).slice(0, 60));
+    check('a name in the credits asks Woulder', await until(page, () => /Three rights/.test(document.querySelector('.spoken').textContent)), (await says(page)).slice(0, 60));
     await page.locator('.credits dt button', { hasText: 'Stellarune' }).click();
     check('a block in the credits goes back to it', await until(page, () => Math.abs(scrollY / document.querySelector('[data-beat]').offsetHeight - 6) < 0.02));
     const sound = page.locator('.corner button');
@@ -74,7 +78,7 @@ const tests = {
     check('it suggests three questions', (await page.locator('.chip').count()) === 3);
     await page.locator('#ask').fill('tell me about the resin wishes');
     await page.keyboard.press('Enter');
-    check('answers without a server', await until(page, () => /福|bless|wish/i.test(document.querySelector('.talk .sr-only[aria-live]').textContent)), (await says(page)).slice(0, 70));
+    check('answers without a server', await until(page, () => /福|bless|wish/i.test(document.querySelector('.spoken').textContent)), (await says(page)).slice(0, 70));
     check('asked the server once', requests.length === 1);
     check('offers to show the block', await until(page, () => !!document.querySelector('.talk-log .show')));
     await page.locator('.talk-log .show').click();
@@ -86,6 +90,11 @@ const tests = {
     await page.locator('.chip').first().click();
     await until(page, () => !!document.querySelector('.talk-log .a')?.textContent);
     check('remembers the server is off', requests.length === 1, requests.length);
+    await until(page, () => document.querySelector('.chip'));
+    await page.locator('#ask').fill('怎么联系 Xiao？');
+    await page.keyboard.press('Enter');
+    check('an address can be clicked', await until(page, () => document.querySelector('.talk-log .a a[href^="mailto:"]')));
+    check('Chinese is marked as Chinese', await page.evaluate(() => [...document.querySelectorAll('.talk-log > *')].slice(-2).every((e) => e.lang === 'zh')));
     await page.mouse.move(450, 100);
     await page.mouse.wheel(0, 500);
     check('scrolling on closes the chat', await until(page, () => !document.querySelector('.talk').classList.contains('chat')));
@@ -107,6 +116,10 @@ const tests = {
     check('markup stays text', /<b>bold<\/b>/.test(answer) && (await page.locator('.talk-log .a b').count()) === 0);
     check('sends the question and where the visitor is', requests[0]?.messages?.at(-1)?.content === 'how does the sea work?' && requests[0]?.context === 'junk', JSON.stringify(requests[0]).slice(0, 120));
     check('says answers can be wrong', await page.locator('.talk-note').isVisible());
+    await until(page, () => document.querySelector('.chip'));
+    await page.locator('#ask').fill('i want to die');
+    await page.keyboard.press('Enter');
+    check('distress gets an address to click at once, and is not sent anywhere', await until(page, () => document.querySelector('.talk-log a[href="https://findahelpline.com/"]')) && requests.length === 1, requests.length);
     check('no errors', errors.length === 0, errors[0] ?? '');
     await done();
   },
@@ -124,6 +137,81 @@ const tests = {
     check('a rate limit is explained', await until(page, () => /tomorrow/i.test([...document.querySelectorAll('.talk-log .a')].at(-1)?.textContent ?? '')), await page.locator('.talk-log .a').last().textContent());
     await done();
   },
+  // All captions lie on top of each other: what you see must be what you touch.
+  async links() {
+    for (const [name, options] of [['wide', {}], ['phone', phone]]) {
+      const { page, done } = await open(options);
+      const wrong = [];
+      for (let b = 3; b <= 9; b++) {
+        await go(page, b);
+        await until(page, (n) => Number(getComputedStyle(document.querySelector(`[data-beat="${n}"] .caption`)).opacity) > 0.95, b);
+        wrong.push(...await page.evaluate((n) => [...document.querySelectorAll(`[data-beat="${n}"] .links a`)].filter((a) => {
+          const r = a.getBoundingClientRect();
+          return !a.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+        }).map((a) => a.textContent), b));
+      }
+      check(`every link on screen can be hit (${name})`, wrong.length === 0, wrong.join(', '));
+      if (name === 'wide') {
+        await go(page, 6);
+        await until(page, () => Number(getComputedStyle(document.querySelector('#stellarune .caption')).opacity) > 0.95);
+        await Promise.all([page.waitForURL((url) => url.pathname !== '/', { waitUntil: 'commit' }), page.locator('#stellarune .links a').click()]);
+        check('and opens its own page', new URL(page.url()).pathname === '/stellarune.html', page.url());
+      }
+      await done();
+    }
+  },
+  async sizes() {
+    const { page, errors, done } = await open(phone);
+    await go(page, 5);
+    await until(page, () => document.querySelector('.talk').classList.contains('done'));
+    await page.setViewportSize({ width: 664, height: 390 });
+    check('turning the phone stays with the block', await at(page, 5), (await beat(page)).toFixed(2));
+    await page.setViewportSize(phone.viewport);
+    check('and turning it back', await at(page, 5), (await beat(page)).toFixed(2));
+    await page.locator('#ask').tap();
+    await page.setViewportSize({ width: 390, height: 380 });
+    await page.waitForTimeout(1500);
+    check('a keyboard that shrinks the page leaves the chat open', await chatting(page) && await at(page, 5), (await beat(page)).toFixed(2));
+    await page.setViewportSize(phone.viewport);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(600);
+    await page.locator('#ask').tap();
+    await page.evaluate(() => scrollBy(0, 300)); // what an iPhone does to show the field
+    await page.waitForTimeout(1500);
+    check('a keyboard that pushes the page up, too', await chatting(page) && await at(page, 5), (await beat(page)).toFixed(2));
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
+  async inAHurry() {
+    const { page, done } = await open();
+    await go(page, 3);
+    await until(page, () => !document.querySelector('.talk').classList.contains('hidden'));
+    await page.evaluate(() => { const next = document.querySelector('.talk-next'); next.click(); next.click(); }); // off to the next block
+    await page.waitForTimeout(400);
+    await page.locator('#ask').click();
+    await page.keyboard.type('what is this made of');
+    await page.waitForTimeout(2500);
+    check('a question typed while the page is moving is not lost', await chatting(page) && (await page.locator('#ask').inputValue()) === 'what is this made of');
+    await page.keyboard.press('Escape');
+    check('Esc hands the keyboard back to ▼', await page.evaluate(() => document.activeElement.className === 'talk-next'));
+    await done();
+  },
+  async trouble() {
+    const { page, done } = await open({ missing: /home\/main\.js|assets\/index-.*\.js/, wait: false });
+    check('without its script the page can still be read', await until(page, () => !document.documentElement.className && document.querySelector('#stellarune .what').getBoundingClientRect().height > 0, null, 10000));
+    await done();
+    const book = await open({ query: '?book' });
+    check('?book opens the picture book', await book.page.evaluate(() => !document.documentElement.classList.contains('live')) && await book.page.locator('.offer a').isVisible());
+    await book.done();
+    const zoomed = await open({ query: '', viewport: { width: 640, height: 500 } });
+    if (await zoomed.page.evaluate(() => document.documentElement.classList.contains('live'))) {
+      await go(zoomed.page, 5);
+      await until(zoomed.page, () => /Foil/.test(document.querySelector('.talk-line').textContent));
+      await zoomed.page.setViewportSize({ width: 320, height: 256 }); // 400 %
+      check('zoomed far in, the film becomes a page to read, at the same place', await until(zoomed.page, () => !document.documentElement.classList.contains('live') && Math.abs(document.querySelector('#masterworks').getBoundingClientRect().top) < 40));
+    }
+    await zoomed.done();
+  },
   async keyboard() {
     const { page, done } = await open();
     await page.keyboard.press('Tab');
@@ -132,8 +220,16 @@ const tests = {
     await page.evaluate(() => document.querySelector('#stellarune .links a').focus());
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Tab');
-    check('focus brings its beat along', await until(page, () => Math.abs(scrollY / document.querySelector('[data-beat]').offsetHeight - 6) < 0.05), (await beat(page)).toFixed(2));
+    check('a link brings its beat along', await until(page, () => Math.abs(scrollY / document.querySelector('[data-beat]').offsetHeight - 6) < 0.05), (await beat(page)).toFixed(2));
     check('hidden buttons cannot be focused', await page.evaluate(() => { const b = document.querySelector('.stack'); b.focus(); return document.activeElement !== b; }));
+    const tab = async (n) => { for (let i = 0; i < n; i++) await page.keyboard.press('Tab'); return page.evaluate(() => document.activeElement.textContent.trim() || document.activeElement.getAttribute('aria-label') || document.activeElement.id); };
+    await until(page, () => !document.querySelector('.talk').classList.contains('hidden'));
+    await page.locator('.talk-next').focus();
+    check('from the box Tab goes on to the links on screen', (await tab(5)) === 'See the game' && await at(page, 6), await tab(0));
+    await page.locator('.corner a').focus();
+    await page.keyboard.press('Enter');
+    await until(page, () => scrollY / document.querySelector('[data-beat]').offsetHeight > 11.05);
+    check('after a jump Tab goes on from there', (await tab(1)) === 'Uncredited' && (await beat(page)) > 11, await tab(0));
     await done();
   },
   async gate() {
@@ -158,7 +254,7 @@ const tests = {
   async lostGraphics() {
     const { page, done } = await open();
     const lose = () => page.evaluate(() => { const c = document.querySelector('#world'); c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
-    await Promise.all([page.waitForEvent('load'), lose()]);
+    await Promise.all([page.waitForEvent('load'), lose()]); // from here on the next loss may come while it is still building
     check('a graphics crash starts the film over', await until(page, () => document.documentElement.classList.contains('live') && !document.documentElement.classList.contains('loading'), null, 40000));
     await lose();
     await until(page, () => !document.documentElement.classList.contains('live'));
@@ -193,7 +289,7 @@ const tests = {
     check('the chat still works', await until(page, () => /roll dice/i.test(document.querySelector('.talk-log .a')?.textContent ?? '')));
     await page.keyboard.press('Escape');
     await page.locator('.credits dt button', { hasText: 'Roomba OUT!' }).click();
-    check('and so do the names in the credits', await until(page, () => /Shiba/.test(document.querySelector('.talk-line').textContent)));
+    check('and so do the names in the credits', await until(page, () => /Three rights/.test(document.querySelector('.talk-line').textContent)));
     check('no errors', errors.length === 0, errors[0] ?? '');
     await context.close();
     const slow = await browser.newContext({ viewport: { width: 900, height: 700 } });

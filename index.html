@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!--home:head-->
   <meta name="theme-color" content="#04080e">
   <link rel="icon" type="image/png" href="/home/icon.png">
@@ -10,17 +10,23 @@
   <link rel="preload" href="/home/recursive.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/home/styles.css">
   <script>
-    // Decide before the first paint: the film (WebGL2 on a real graphics chip), or the same
-    // page as a picture book. ?film insists on the film.
+    // Decide before the first paint: the film (WebGL2 on a real graphics chip, and room for it),
+    // or the same page as a picture book. ?film insists on the film, ?book on the book.
     try {
-      const failIfMajorPerformanceCaveat = !/[?&](film|scale)\b/.test(location.search);
-      if (document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat })) document.documentElement.className = 'live loading';
+      const film = /[?&](film|scale)\b/.test(location.search), book = /[?&]book\b/.test(location.search);
+      const tiny = innerWidth <= 480 && innerHeight < 400;
+      if (!book && (film || !tiny) && document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !film })) {
+        document.documentElement.className = 'live loading';
+        // If the script of the film does not arrive, everything can still be read.
+        addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') document.documentElement.className = ''; }, true);
+      }
     } catch {}
   </script>
 </head>
 <body>
   <a class="skip" href="#about">Skip to all works</a>
-  <canvas id="world" aria-hidden="true"></canvas>
+  <canvas id="world" role="img" aria-label="Behind the words a film plays as you scroll: Xiao's name in stars, and a paper boat on seven red threads crossing the sea at night. At a campfire on the beach a mossy stone called Woulder unloads seven blocks from it and builds a gate, and the sun rises through the gate."></canvas>
+  <p class="wait"><a href="?book">Read it as a page instead</a></p>
   <main id="story">
 <!--home:story-->
   </main>

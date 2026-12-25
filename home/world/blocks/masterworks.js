@@ -10,7 +10,7 @@
 import { BoxGeometry, BufferGeometry, Color, ExtrudeGeometry, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedMesh, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, Path, Quaternion, Shape, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SKY_GLSL, SKY_UNIFORMS } from '../env.js';
-import { NOISE_GLSL, seeded } from '../look.js';
+import { BUMP_GLSL, NOISE_GLSL, seeded } from '../look.js';
 
 const HALF = 0.4;
 const PACK = { w: 0.56, h: 0.796, d: 0.078, seal: 0.042 };
@@ -74,6 +74,7 @@ uniform float uShow;
 ${SKY_UNIFORMS}
 ${SKY_GLSL}
 ${NOISE_GLSL}
+${BUMP_GLSL}
 
 // the grating under this pixel
 vec3 across, along;  // view space: over the grooves, and with them
@@ -97,13 +98,6 @@ vec3 diffract(vec3 l, vec3 v, vec3 n) {
   c = mix(c, vec3(dot(c, vec3(0.4, 0.4, 0.2))), 0.14 + 0.8 * silver);
   miss *= miss;
   return c * mix(exp(-miss * 40.0) + 0.16 * exp(-miss * 4.0), 0.22 * exp(-miss * 3.0), busy) * smoothstep(0.0, 0.2, dot(n, l));
-}
-
-vec3 bump(vec3 n, float height) {
-  vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
-  vec3 a = cross(py, n), b = cross(n, px);
-  float det = dot(px, a);
-  return normalize(abs(det) * n - sign(det) * (dFdx(height) * a + dFdy(height) * b));
 }
 
 /** Folds in the film, running in from the seals. */

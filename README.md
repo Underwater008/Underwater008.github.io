@@ -4,6 +4,8 @@
 
 Source code repository for my personal website.
 
+The homepage lives in [`home/`](home/README.md): its words, its beach, its chat, and how to change them.
+
 ## Future Ideas to Implement
 
 - ***Update portfolio**: Update and merge portfolio website into this website.
