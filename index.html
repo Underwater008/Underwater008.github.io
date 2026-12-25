@@ -18,7 +18,7 @@
       if (!book && (film || !tiny) && document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: !film })) {
         document.documentElement.className = 'live loading';
         // If the script of the film does not arrive, everything can still be read.
-        addEventListener('error', (e) => { if (e.target.tagName === 'SCRIPT') document.documentElement.className = ''; }, true);
+        addEventListener('error', (e) => { if (e.target.type === 'module') document.documentElement.className = ''; }, true);
       }
     } catch {}
   </script>

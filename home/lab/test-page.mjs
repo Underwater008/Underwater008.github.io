@@ -13,13 +13,14 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} $
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 
-async function open({ chat, before, query = '?scale=0.1', wait = true, missing, ...options } = {}) {
+async function open({ chat, url = 'https://chat.test/functions/v1/woulder', before, query = '?scale=0.1', wait = true, missing, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width: 900, height: 560 }, ...options });
   const page = await context.newPage();
   if (before) await page.addInitScript(before);
   const errors = [], requests = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('console', (m) => m.type() === 'error' && !/status of (404|429|503)|was preloaded/.test(m.text()) && errors.push(m.text().slice(0, 300)));
+  await page.route(/home\/config\.js/, (route) => route.fulfill({ contentType: 'text/javascript', body: `export const CHAT_URL = '${url}';` })); // the tests have a chat, whether the page has one or not
   await page.route(/functions\/v1\/woulder/, async (route) => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
     requests.push(route.request().postDataJSON());
@@ -123,6 +124,18 @@ const tests = {
     check('no errors', errors.length === 0, errors[0] ?? '');
     await done();
   },
+  async noChat() {
+    const { page, errors, requests, done } = await open({ url: '' });
+    await go(page, 3);
+    await until(page, () => !document.querySelector('.talk').classList.contains('hidden'));
+    await page.locator('#ask').click();
+    check('without a live chat nothing is said about OpenAI', await until(page, () => document.querySelector('.talk').classList.contains('chat')) && await page.locator('.talk-note').isHidden());
+    await page.locator('#ask').fill('Who is Xiao?');
+    await page.keyboard.press('Enter');
+    check('and Woulder answers from the notes', await until(page, () => /Zhixuan Xiao/.test(document.querySelector('.talk-log .a')?.textContent ?? '')) && requests.length === 0);
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
   async rateLimited() {
     const { page, done } = await open({ chat: { status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'rate_limited', message: 'That is a lot of questions. Come back tomorrow?', retryAfter: 3600 }) } });
     await go(page, 3);
@@ -200,6 +213,10 @@ const tests = {
     const { page, done } = await open({ missing: /home\/main\.js|assets\/index-.*\.js/, wait: false });
     check('without its script the page can still be read', await until(page, () => !document.documentElement.className && document.querySelector('#stellarune .what').getBoundingClientRect().height > 0, null, 10000));
     await done();
+    const foreign = await open();
+    await foreign.page.evaluate(() => new Promise((r) => { const s = document.createElement('script'); s.onerror = r; s.src = 'http://localhost:9/x.js'; document.head.append(s); }));
+    check('a script that is not ours may fail', await foreign.page.evaluate(() => document.documentElement.classList.contains('live')));
+    await foreign.done();
     const book = await open({ query: '?book' });
     check('?book opens the picture book', await book.page.evaluate(() => !document.documentElement.classList.contains('live')) && await book.page.locator('.offer a').isVisible());
     await book.done();

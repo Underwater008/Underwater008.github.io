@@ -1,5 +1,4 @@
-// Everything on the beach, in the order it is drawn. To add a block: put it in blocks/, list
-// it here, and give it an entry in content.js.
+// Everything on the beach, in the order it is drawn. To swap a block, see home/README.md.
 
 import { create as sky } from './sky.js';
 import { create as sea } from './sea.js';

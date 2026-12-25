@@ -33,8 +33,9 @@ of `works` in `content.js`; the last one is the long block on top of the gate.
 1. Give the work an entry in `content.js`, in the place of another.
 2. Copy the closest file in `world/blocks/` to `world/blocks/<id>.js` and make it yours. It returns
    `{ object, size, update(stage, focus) }`; `focus` is 1 while Woulder is showing it.
-3. List it in `world/index.js`.
-4. Add its two clips and the poster.
+3. List it in `world/index.js`, in the place of the old one.
+4. Add its two clips and the poster. In `CLIPS` in `world/memory.js`, say at which second of the clip the
+   poster was taken, so that one turns into the other.
 
 A work that leaves the boat can go to the list in the credits, `archive` in `content.js`.
 
@@ -49,9 +50,10 @@ opens it anywhere, `?film` insists on the film.
 
 ## Turn on the live chat
 
-Until it is on, Woulder answers from `content.js`. To let it talk through OpenAI, follow
-[`fu/supabase/functions/woulder/README.md`](../fu/supabase/functions/woulder/README.md). The key stays on the
-server and never reaches the browser. The address the page calls is in [`config.js`](config.js).
+Until it is on, Woulder answers from `content.js`, and no question leaves the page. To let it talk through
+OpenAI, follow [`fu/supabase/functions/woulder/README.md`](../fu/supabase/functions/woulder/README.md). The key
+stays on the server and never reaches the browser. The last step puts the address of the chat into
+[`config.js`](config.js).
 
 ## Where things are
 

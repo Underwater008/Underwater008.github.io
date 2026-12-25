@@ -38,8 +38,16 @@ curl -N https://eakkajhgtmjrpylntbgl.supabase.co/functions/v1/woulder \
 ```
 
 `unavailable` means the key or the migration is missing, `upstream` means OpenAI said no. The reason
-is in the dashboard, under Edge Functions, woulder, Logs. The page already has the address, in
-`home/config.js`. Look at it in a new tab: one in which the chat was off stays with the notes.
+is in the dashboard, under Edge Functions, woulder, Logs.
+
+When the words arrive, tell the page. In `home/config.js`:
+
+```js
+export const CHAT_URL = 'https://eakkajhgtmjrpylntbgl.supabase.co/functions/v1/woulder';
+```
+
+Then push. Under the box it now says that questions go to OpenAI. Look at it in a new tab: one in which
+the chat was off stays with the notes.
 
 ## Change it
 

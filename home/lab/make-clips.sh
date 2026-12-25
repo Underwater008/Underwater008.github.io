@@ -1,7 +1,7 @@
 #!/bin/bash
 # Cuts the short silent loops the fire shows, from material already in this repo.
 # Output: public/home/clips/<id>.mp4 (1280x720), <id>-small.mp4 (640x360, for phones) and <id>.webp (poster).
-# Run from the repo root:  bash home/lab/make-clips.sh [id …]
+# Run from the repo root:  bash home/lab/make-clips.sh [id …]   (no id: all seven)
 set -euo pipefail
 OUT=public/home/clips; mkdir -p "$OUT"
 S=public/stellarune-assets; J=junk-presentation/assets; I=public/images; M=moh-presentations/assets
@@ -31,7 +31,7 @@ masterworks() {
 
 stellarune() {
   T="$S/Stellarune trailer.mp4"
-  ffmpeg -v error -y -ss 52.4 -t 3.2 -i "$T" -ss 126.5 -t 3.4 -i "$T" -ss 168 -t 3.4 -i "$T" -filter_complex \
+  ffmpeg -v error -y -ss 53 -t 3.2 -i "$T" -ss 126.5 -t 3.4 -i "$T" -ss 168 -t 3.4 -i "$T" -filter_complex \
   "[0]scale=1280:720,fps=30,setsar=1,format=yuv420p[a];[1]scale=1280:720,fps=30,setsar=1,format=yuv420p[b];[2]scale=1280:720,fps=30,setsar=1,format=yuv420p[c];[a][b]xfade=duration=0.4:offset=2.8[x];[x][c]xfade=duration=0.4:offset=5.8" "${ENC[@]}" $OUT/stellarune.mp4; poster stellarune 4.6; small stellarune 27 bt709; }
 
 fu() {
@@ -47,4 +47,5 @@ udream() {
   ffmpeg -v error -y -i $I/udreamPreview3.jpg -ss 1.5 -t 4 -i uncredited/presentation/media/2023-newdream.mp4 -filter_complex \
   "[0]$(still 0.12 0.12 0.8 0.8 1.0 1.08 4.6 "$NIGHT")[a];[1]scale=1280:720,fps=30,setsar=1,format=yuv420p[b];[a][b]xfade=duration=0.7:offset=3.9" -t 7.8 "${ENC[@]}" $OUT/udream.mp4; poster udream 1.6; small udream; }
 
-for id in "${@:-uncredited}"; do "$id"; done
+[ $# -gt 0 ] || set -- uncredited junk masterworks stellarune fu erose udream
+for id in "$@"; do "$id"; done
