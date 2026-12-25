@@ -141,10 +141,10 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
   let since = 0; // seconds since the line was finished
 
   // ---- elements
-  const box = el('aside', 'talk hidden');
+  const box = el('aside', 'talk hidden', { tabIndex: -1, inert: true });
   box.setAttribute('aria-label', 'Talk to Woulder');
   const name = el('p', 'talk-name', { textContent: 'Woulder' });
-  const log = el('div', 'talk-log', { tabIndex: -1, role: 'group', ariaLabel: 'Conversation' });
+  const log = el('div', 'talk-log', { tabIndex: 0, role: 'group', ariaLabel: 'Conversation' });
   const says = el('p', 'talk-line');
   says.setAttribute('aria-hidden', 'true');
   const next = el('button', 'talk-next', { type: 'button', innerHTML: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5 12 16l7-7.5" /></svg>' });
@@ -155,7 +155,7 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
     <input id="ask" name="ask" type="text" maxlength="${MAX_QUESTION}" autocomplete="off" autocapitalize="sentences" enterkeyhint="send" placeholder="Ask Woulder anything">
     <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6" /></svg></button>`;
   const input = form.querySelector('input');
-  const note = el('p', 'talk-note', { textContent: 'Answers come from an AI and can be wrong. Your questions are sent to OpenAI.' });
+  const note = el('p', 'talk-note', { id: 'ask-note', textContent: 'Answers come from an AI and can be wrong. Your questions are sent to OpenAI.' });
   const close = el('button', 'talk-close', { type: 'button', textContent: 'esc' });
   close.setAttribute('aria-label', 'Esc, close the chat');
   box.append(name, close, log, says, next, chips, form, note);
@@ -166,6 +166,8 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
   spoken.setAttribute('aria-live', 'polite');
   let unread = null, rested = 0;
   const announce = (text) => { unread = text.replace(/\*/g, ''); rested = 0; };
+  let told = ''; // the part of the beach whose line was read out. After a remark it comes back to the box, not to the voice
+  let later = ''; // a line that came while the chat was open
   document.querySelector('#story').before(box, spoken); // the keyboard comes here first, then to the links of the works
 
   const typer = createTyper({
@@ -179,15 +181,23 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
   // ---- story mood
   function speak(text) {
     box.classList.remove('done', 'quiet');
+    following = true;
     typer.start(says, text).then((whole) => { if (whole) { box.classList.add('done'); since = 0; } });
   }
 
   // ---- chat mood
+  /** Says who answers. */
+  function sign() {
+    box.classList.toggle('live', brain.live);
+    if (brain.live) input.setAttribute('aria-describedby', note.id);
+    else input.removeAttribute('aria-describedby');
+  }
+  sign();
   function openChat() {
     if (mood === 'chat') return;
     mood = 'chat';
     box.classList.add('chat');
-    box.classList.toggle('live', brain.live);
+    sign();
     typer.finish();
     offer();
     onChat(true);
@@ -205,17 +215,19 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
     onChat(false);
     speak(line);
     typer.finish();
-    if (back) next.focus({ preventScroll: true });
+    if (later) announce(later);
+    later = '';
+    if (back) (next.offsetParent ? next : box).focus({ preventScroll: true }); // there is no ▼ in the credits and in the picture book
   }
 
   // Keeps the letter being typed in view, unless somebody is reading further up.
   let following = true;
   const follow = () => {
     if (!following) return;
-    const letter = typer.rest?.getClientRects()[0];
-    log.scrollTop = letter ? log.scrollTop + Math.max(0, letter.bottom - log.getBoundingClientRect().bottom) : log.scrollHeight;
+    const pane = mood === 'chat' ? log : says, letter = typer.rest?.getClientRects()[0];
+    pane.scrollTop = letter ? pane.scrollTop + Math.max(0, letter.bottom - pane.getBoundingClientRect().bottom) : pane.scrollHeight;
   };
-  for (const hand of ['wheel', 'touchmove', 'keydown']) log.addEventListener(hand, () => { following = false; }, { passive: true });
+  for (const pane of [log, says]) for (const hand of ['wheel', 'touchmove', 'keydown']) pane.addEventListener(hand, () => { following = false; }, { passive: true });
 
   /** After a tap on something in the box you can type on, except on a phone, where that would open the keyboard. */
   const hovers = matchMedia('(hover: hover)');
@@ -235,7 +247,8 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
 
   async function ask(question) {
     question = question.trim().slice(0, MAX_QUESTION);
-    if (!question || waiting) return;
+    if (!question) return;
+    waiting?.abort(); // this one instead
     openChat();
     input.value = '';
     chips.replaceChildren();
@@ -249,6 +262,7 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
     box.classList.add('thinking');
     const me = (waiting = new AbortController());
     let started = false;
+    const slow = setTimeout(() => { if (!started) announce('Woulder is thinking.'); }, 1500);
     const begin = (text, open) => {
       a.lang = tongue(text);
       if (!started) { started = true; box.classList.remove('thinking'); typer.start(a, text, { open, speed: 70 }).then((whole) => { if (whole) follow(); linkUp(a); }); }
@@ -272,15 +286,18 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
         log.append(go);
       }
     } catch (e) {
-      if (e.name !== 'AbortError') begin('The wind took that one. Ask me again?', false);
+      if (!me.signal.aborted) begin('The wind took that one. Ask me again?', false);
     } finally {
-      if (waiting === me) { waiting = null; box.classList.remove('thinking'); if (mood === 'chat') offer(); box.classList.toggle('live', brain.live); }
+      clearTimeout(slow);
+      if (me.signal.aborted && !started) a.remove();
+      if (waiting === me) { waiting = null; box.classList.remove('thinking'); if (mood === 'chat') offer(); sign(); }
     }
   }
 
   // ---- events
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (!input.value.trim()) return input.focus({ preventScroll: true });
     ask(input.value);
     if (box.classList.contains('tight')) stay(); // the answer needs the room of the keyboard
   });
@@ -324,7 +341,7 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
     show(on) {
       box.classList.toggle('hidden', !on);
       box.inert = !on;
-      if (!on && lineKey) { lineKey = ''; unread = null; spoken.textContent = ''; } // next time it is said again
+      if (!on && lineKey) { lineKey = told = later = ''; unread = null; spoken.textContent = ''; } // next time it is said again
     },
     /** Set what Woulder says here. Same key twice does nothing. */
     say(key, text, { id = null, more = true } = {}) {
@@ -333,12 +350,20 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
       if (key === lineKey) return;
       lineKey = key;
       line = text;
-      if (mood === 'story') { speak(text); announce(text); } else offer();
+      if (mood === 'story') speak(text);
+      else if (!waiting) offer();
+      const aside = /^(remark|credits) /.test(key);
+      if (!aside && key === told) return;
+      if (!aside) told = key;
+      const title = works.find((w) => w.id === id)?.title ?? '';
+      const aloud = text.includes(title) ? text : `${title}. ${text}`; // the name of the block is only to be seen
+      if (mood === 'story') announce(aloud);
+      else later = aloud;
     },
     /** `moving`: the page is on its way somewhere. */
     update(dt, moving = false) {
       typer.update(dt);
-      if (mood === 'chat' && typer.busy) follow();
+      if (typer.busy) follow();
       rested = moving ? 0 : rested + dt;
       if (unread !== null && rested > 0.7) { spoken.lang = tongue(unread); spoken.textContent = unread; unread = null; }
       mouth = Math.max(0, mouth - dt * 9);

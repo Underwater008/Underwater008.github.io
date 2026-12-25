@@ -45,9 +45,14 @@ export function createScroll({ reduced = false, credits }) {
     if (!trip) idle = 0;
   }, { passive: true });
   addEventListener('wheel', byHand, { passive: true });
-  addEventListener('touchstart', () => { cancel(); touching = true; }, { passive: true });
+  // What the finger went down on is told when it is lifted, even if it has been taken off the page meanwhile. The page is not.
+  const lift = (e) => { touching = e.touches.length > 0; idle = 0; };
+  addEventListener('touchstart', (e) => {
+    cancel();
+    touching = true;
+    for (const over of ['touchend', 'touchcancel']) e.target.addEventListener(over, lift, { passive: true });
+  }, { passive: true });
   addEventListener('touchmove', () => { gestures++; }, { passive: true });
-  for (const over of ['touchend', 'touchcancel']) addEventListener(over, (e) => { touching = e.touches.length > 0; idle = 0; }, { passive: true });
   addEventListener('keydown', (e) => {
     if (!KEYS.includes(e.key) || e.target.closest?.('input, textarea') || (e.key === ' ' && e.target.closest?.('button'))) return;
     byHand();

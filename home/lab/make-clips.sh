@@ -26,8 +26,11 @@ junk() {
   ffmpeg -v error -y -i $J/f19253ae-b263-442d-8164-32b19a5c9ea5.png -i $J/c9c31819-eb72-42e2-90d7-2f14f311e41b.png -i $J/7d65e2b6-0797-484f-9826-0b50df1d42f3.png -filter_complex \
   "[0]$(page 4 1.0 1.04)[a];[1]$(page 4 1.0 1.04)[b];[2]$(page 4 1.04 1.0)[c];[a][b]xfade=duration=0.6:offset=3.2[x];[x][c]xfade=duration=0.6:offset=6.4" -t 9.6 "${ENC[@]}" $OUT/junk.mp4; poster junk 1; small junk; }
 
+# Foil in a quick hand flashes six times a second, and more than three can harm people with photosensitive
+# epilepsy. So: a calm moment, three times slower, there and back again.
 masterworks() {
-  ffmpeg -v error -y -ss 5.2 -i $M/vid_landscape_b.mov -t 8.5 -vf "scale=1280:720,hqdn3d=2:2:6:6,eq=contrast=1.06:saturation=1.12:brightness=-0.03,setsar=1" "${ENC[@]}" -crf 33 $OUT/masterworks.mp4; poster masterworks 3.5; small masterworks 31 bt709; }
+  ffmpeg -v error -y -ss 10.15 -t 1.6 -i $M/vid_landscape_b.mov -filter_complex \
+  "[0]scale=1280:720,hqdn3d=2:2:6:6,eq=contrast=1.06:saturation=1.12:brightness=-0.03,setpts=3*PTS,minterpolate=fps=30:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1,trim=end=4.3,setsar=1,split[a][b];[b]reverse,trim=start_frame=1,setpts=PTS-STARTPTS[c];[a][c]concat" "${ENC[@]}" -crf 30 $OUT/masterworks.mp4; poster masterworks 2.3; small masterworks 29 bt709; }
 
 stellarune() {
   T="$S/Stellarune trailer.mp4"

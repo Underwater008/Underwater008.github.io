@@ -27,7 +27,7 @@ const FLAME_TOP = 0.8; // where the smoke that carries the picture leaves the fi
 const CLIPS = {
   uncredited: { still: 3 },
   junk: { still: 1, bars: 0.049 },
-  masterworks: { still: 3.5 },
+  masterworks: { still: 2.3 },
   stellarune: { still: 4.6 },
   fu: { still: 5.2 },
   erose: { still: 2 },

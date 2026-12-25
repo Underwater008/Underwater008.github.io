@@ -64,7 +64,8 @@ html:not(.live) .credits { padding-bottom: 9rem; color: var(--ink); background: 
 html:not(.live) .credits .roll { padding-top: 25rem; }
 html:not(.live) .talk-line { max-height: 16em; transition: max-height 0.6s, opacity 0.3s; }
 html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
-@media (min-width: 1100px) {
+html:not(.live) { scroll-padding-bottom: 9rem; } /* what the keyboard comes to must not end up under the box */
+@media (min-width: 68.75em) {
   html:not(.live) .credits .roll { max-width: 78rem; margin: 0; padding-right: calc(var(--edge) + 26rem); }
 }
 @media (max-aspect-ratio: 11/10) {
@@ -89,6 +90,7 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 @keyframes breathe { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
 .live #world { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; touch-action: manipulation; opacity: 1; transition: opacity 1.6s ease; }
 .live.loading #world { opacity: 0; }
+.live.loading :is(#story, .corner) :is(a, button) { pointer-events: none; } /* nobody can see them yet */
 .live #story { position: relative; pointer-events: none; }
 .live #story :is(a, button) { pointer-events: auto; }
 .live .beat { height: 100vh; height: 100svh; }
@@ -130,8 +132,7 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 
 .live .gate .caption { left: auto; right: var(--edge); top: 15svh; width: min(34vw, 30rem); padding: 0; text-align: left; }
 .live .gate cite { opacity: 1; font-weight: 500; }
-.live .gate :is(p, cite) { --dusk: rgb(34 24 44 / 0.75); text-shadow: 0 0 0.3em var(--dusk), 0 0 0.9em var(--dusk), 0 0 1.4em var(--dusk); } /* bright clouds pass behind it */
-.live .gate cite { text-shadow: 0 0 0.25em var(--dusk), 0 0 0.5em var(--dusk), 0 0 1em var(--dusk), 0 0 1em var(--dusk), 0 0 1.8em var(--dusk); }
+.live .gate :is(p, cite) { --dusk: rgb(34 24 44 / 0.75); text-shadow: 0 0 0.25em var(--dusk), 0 0 0.5em var(--dusk), 0 0 1em var(--dusk), 0 0 1em var(--dusk), 0 0 1.8em var(--dusk); } /* bright clouds pass behind it */
 
 /* corner links */
 .corner { position: fixed; z-index: 3; top: var(--top); right: var(--edge); display: flex; align-items: center; gap: 1.1rem; color: var(--fg); transition: color 0.8s, opacity 0.5s; text-shadow: 0 0 1em rgb(4 8 14 / 0.6); }
@@ -181,7 +182,7 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 .talk .name { color: #a8431a; font-weight: 700; }
 .talk-next { position: absolute; right: 1.1rem; bottom: 4.1rem; width: 44px; height: 44px; display: grid; place-items: center; color: #a8431a; opacity: 0.35; transition: opacity 0.3s; }
 .talk-next svg { width: 24px; height: 24px; fill: currentcolor; }
-.talk.done .talk-next { opacity: 1; }
+.talk.done .talk-next, .talk-next:focus-visible { opacity: 1; }
 .talk.done .talk-next svg { animation: nod 1.5s ease-in-out infinite; }
 .talk.last .talk-next { display: none; }
 .talk.last .talk-line { min-height: 0; padding-right: 0; }
@@ -254,19 +255,19 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
 .again { margin-top: 1.3rem; }
 
 /* ------------------------------------------------------------------- small windows, phones */
-@media (max-width: 1100px), (max-aspect-ratio: 11/10) {
+@media (max-width: 68.75em), (max-aspect-ratio: 11/10) {
   .credit { grid-template-columns: 1fr; }
 }
-@media (max-width: 1100px), (max-aspect-ratio: 11/10), (max-height: 480px) {
+@media (max-width: 68.75em), (max-aspect-ratio: 11/10), (max-height: 480px) {
   .live .work .did { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* who helped stays, the rest is in the credits */
 }
 @media (max-height: 480px), (max-height: 700px) and (max-aspect-ratio: 11/10) {
   .live .work .role { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (max-width: 1100px), (max-height: 480px) {
+@media (max-width: 68.75em), (max-height: 480px) {
   .stack { inset: max(4px, var(--top)) auto auto var(--edge); } /* no room beside the box, and Woulder stands above it */
 }
-@media (max-width: 1100px) and (min-aspect-ratio: 11/10) {
+@media (max-width: 68.75em) and (min-aspect-ratio: 11/10) {
   :root { --box: max(16.5rem, 34vw); }
   .live .credits .roll { padding-right: calc(2 * var(--edge) + var(--box)); }
 }
@@ -347,13 +348,25 @@ html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
   .live .seal img { width: 40px; }
   .live .again { margin-top: 0.7rem; }
 }
-/* A phone on its side: every row counts, so what you can ask stands beside what Woulder says. */
 @media (max-height: 480px) and (min-width: 481px) {
+  .talk:not(.aside, .chat) .talk-name { left: auto; right: 1.4rem; } /* clear of the links */
+}
+/* A phone on its side: every row counts, so what you can ask stands beside what Woulder says. */
+@media (max-height: 480px) and (min-width: 720px) {
   .talk:not(.aside, .chat) { display: grid; grid-template-columns: 1fr 15.5rem; column-gap: 1rem; align-items: center; width: min(800px, calc(100vw - 2 * var(--edge))); padding-bottom: 0.7rem; }
   .talk:not(.aside, .chat) .talk-form { margin: 0; padding-left: 0.9rem; border: 0; border-left: 2px dotted rgb(20 24 26 / 0.22); }
   .talk:not(.aside, .chat) .talk-next { right: 17.4rem; bottom: 0.2rem; }
   .talk:not(.aside, .chat) .talk-form input { padding: 0; }
-  .talk:not(.aside, .chat) .talk-name { left: auto; right: 17.6rem; } /* clear of the links */
+  .talk:not(.aside, .chat) .talk-name { right: 17.6rem; }
+}
+/* Lower still: title and links in a row each, and a text without room below them moves up as it is typed. */
+@media (max-height: 315px) and (min-width: 481px) {
+  .live .work .caption { width: auto; right: 10.5rem; }
+  .live .work h2 { max-width: none; }
+  .talk:not(.aside, .chat) .talk-line { max-height: max(3.9em, 100svh - 11rem); overflow-y: auto; }
+}
+@media (max-height: 315px) and (min-width: 720px) {
+  .talk:not(.aside, .chat) .talk-line { max-height: max(3.9em, 100svh - 9rem); }
 }
 /* narrow, also from zooming in: the box stands under the credits */
 @media (max-aspect-ratio: 11/10), (max-width: 480px) {

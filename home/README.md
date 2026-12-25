@@ -25,7 +25,8 @@ npm run chat:knowledge
 
 **The films in the smoke** are `public/home/clips/<id>.mp4` with a `<id>.webp` poster: 1280×720,
 silent, 8 to 10 seconds. `<id>-small.mp4` is the same film for phones, 640×360; without one they show
-the poster only. `home/lab/make-clips.sh` shows how the current ones were cut.
+the poster only. `home/lab/make-clips.sh` shows how the current ones were cut. No film may flash more than
+three times a second.
 
 **The still pictures** (the link preview, and the page people see without WebGL) are photographs of the
 film. After changing how things look, take them again: `node home/lab/make-stills.mjs`.

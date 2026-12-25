@@ -24,6 +24,7 @@ const dialogue = createDialogue({
   onLetter: (letter) => film?.letter(letter),
 });
 function goTo(id) {
+  dialogue.closeChat();
   const section = document.getElementById(id);
   if (film) film.travel(Number(section.dataset.beat));
   else section.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
@@ -39,14 +40,16 @@ function land(section) {
 if (root.classList.contains('live')) play().catch((why) => { console.warn('No film today:', why); picturebook(); });
 else {
   picturebook();
+  offerFilm();
+}
+function offerFilm() {
   const draws = (o) => document.createElement('canvas').getContext('webgl2', o);
-  if (draws()) {
-    const slow = !draws({ failIfMajorPerformanceCaveat: true }); // no graphics chip behind it
-    const offer = document.createElement('p');
-    offer.className = 'offer';
-    offer.innerHTML = `This is the picture-book version${slow ? ', because this browser has no graphics acceleration' : ''}. <a href="?film">Play the film${slow ? ' anyway' : ''}</a>`;
-    document.body.prepend(offer);
-  }
+  if (!draws()) return;
+  const slow = !draws({ failIfMajorPerformanceCaveat: true }); // no graphics chip behind it
+  const offer = document.createElement('p');
+  offer.className = 'offer';
+  offer.innerHTML = `This is the picture-book version${slow ? ', because this browser has no graphics acceleration' : ''}. <a href="?film">Play the film${slow ? ' anyway' : ''}</a>`;
+  document.body.prepend(offer);
 }
 
 function picturebook() {
@@ -68,7 +71,8 @@ function picturebook() {
   requestAnimationFrame(function tick(now) { requestAnimationFrame(tick); dialogue.update(Math.min(0.05, (now - last) / 1000)); last = now; });
 }
 
-// Names in the credits ask Woulder.
+// Names in the credits ask Woulder, the same one as often as you like.
+let taps = 0;
 const notes = new Map(archive.flatMap((g) => g.items.map((item) => [item.title, item])));
 for (const dt of document.querySelectorAll('[data-ask]')) {
   const button = document.createElement('button');
@@ -79,7 +83,7 @@ for (const dt of document.querySelectorAll('[data-ask]')) {
     if (!about) return goTo(dt.dataset.ask);
     dialogue.closeChat();
     film?.hush(14);
-    dialogue.say(`credits ${about.title}`, comment(about), { more: false });
+    dialogue.say(`credits ${++taps}`, comment(about), { more: false });
   });
   dt.replaceChildren(button);
 }
@@ -94,11 +98,16 @@ async function play() {
 
   // A graphics driver can give up, most likely while everything is being built. Start over once;
   // if it happens again, open the picture book. (A storage would do, too, but can be switched off.)
+  // The book opens where the film was, in the credits at the same name, and the keyboard stays where it is.
   let over = false;
   function end() {
     over = true;
     sound.toggle(false);
+    const beat = Math.min(BEAT.credits, Math.round(scroll.p)), hands = document.activeElement;
+    const here = beat < BEAT.credits ? $(`[data-beat="${beat}"]`) : [...document.querySelectorAll('#about :is(h2, dt)')].find((x) => x.getBoundingClientRect().top >= 0);
     picturebook();
+    here?.scrollIntoView();
+    if (dialogue.element.contains(hands)) (hands.offsetParent ? hands : dialogue.element).focus({ preventScroll: true });
   }
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
@@ -131,7 +140,7 @@ async function play() {
       chatting = open;
       if (scroll.p < BEAT.credits - 0.5) sound.sweep(open);
       if (!open) return;
-      scroll.rest();
+      if (!scroll.asked) scroll.rest(); // on the way to the next block: keep going
       chatSince = age;
       chatAt = scroll.at;
       handsThen = scroll.gestures;
@@ -160,7 +169,7 @@ async function play() {
     dialogue.show(there);
     dialogue.element.classList.toggle('aside', aside);
     dialogue.element.classList.toggle('farewell', farewell);
-    if (!there || !text || (hushed > 0 && !farewell) || (beat < BEAT.credits && Math.abs(p - beat) > 0.4)) return;
+    if (!there || !text || hushed > 0 || (beat < BEAT.credits && Math.abs(p - beat) > 0.4)) return;
     dialogue.say(beat, text, { id: works[beat - BEAT.works]?.id ?? null, more: beat < BEAT.credits });
   }
   const remark = (text, seconds = 6) => { hushed = seconds; dialogue.say(`remark ${Math.random()}`, text, { more: false }); };
@@ -267,10 +276,10 @@ async function play() {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (over || !w || !h) return;
-    if (!byTouch && !pinned && !asked.has('film') && innerWidth <= 480 && innerHeight < 400) { // zoomed in to read: the same rule as in index.html
-      const here = $(`[data-beat="${Math.min(BEAT.credits, Math.round(scroll.p))}"]`);
+    if (!byTouch && !pinned && !asked.has('film') && innerWidth < 560 && innerHeight < 400) { // zoomed in to read: the same rule as in index.html
+      scroll.measure();
       end();
-      return here.scrollIntoView();
+      return offerFilm();
     }
     if (w !== width || h !== height) {
       width = w;
