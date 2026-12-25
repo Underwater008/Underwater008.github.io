@@ -166,7 +166,7 @@ void main() {
   vec3 lamp = waterline() + vec3(0.0, 0.035, 0.0);
 
   if (vPart.x > 1.5) { // the boat: a lantern, and by day plain paper
-    vec3 fold = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+    vec3 fold = normalize(cross(dFdx(vWorld), dFdy(vWorld)) + 1e-12);
     float bright = vPart.y * (gl_FrontFacing ? 1.0 : 1.15);
     gl_FragColor = vec4(mix(vec3(1.0, 0.80, 0.55), vec3(1.0, 0.91, 0.76), bright) * bright * bright * uLamp + vec3(0.72, 0.70, 0.66) * (lightAt(vWorld, fold) + 0.4 * lightAt(vWorld, -fold)), 1.0);
     return;

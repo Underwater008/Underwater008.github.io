@@ -234,12 +234,13 @@ vec3 hearthLight(vec3 p, vec3 n) {
 
 const BURNT_GLSL = /* glsl */ `
 {
-  float loose = step(0.3, vBurn.z);          // ash and coals rather than logs
-  float crumbs = fbm(vPaintPos * 9.0) + 0.45 * vnoise(vPaintPos * 47.0) + min(vBurn.x, 0.0) * 1.25;
+  vec3 burn = vec3(vBurn.x, clamp(vBurn.yz, 0.0, 1.15)); // interpolation runs past the ends on the outline
+  float loose = step(0.3, burn.z);           // ash and coals rather than logs
+  float crumbs = fbm(vPaintPos * 9.0) + 0.45 * vnoise(vPaintPos * 47.0) + min(burn.x, 0.0) * 1.25;
   if (crumbs < 0.0) discard;                 // the ash thins out, blackens and ends
   float bark = vnoise(vGrain * vec3(8.0, 105.0, 105.0)) * 0.6 + vnoise(vGrain * vec3(19.0, 48.0, 48.0)) * 0.4;
   diffuseColor.rgb *= mix(0.45 + 1.15 * bark, 1.0, loose);
-  float charred = smoothstep(0.35, 0.6, vBurn.x + (fbm(vGrain * vec3(9.0, 26.0, 26.0)) - 0.47) * 0.8);
+  float charred = smoothstep(0.35, 0.6, burn.x + (fbm(vGrain * vec3(9.0, 26.0, 26.0)) - 0.47) * 0.8);
 
   // charred wood splits into little tiles, longer along the grain
   vec3 q = vGrain * vec3(21.0, 40.0, 40.0) + 0.7 * vec3(vnoise(vGrain * 31.0), vnoise(vGrain * 31.0 + 5.0), 0.0), i = floor(q), f = fract(q);
@@ -256,16 +257,16 @@ const BURNT_GLSL = /* glsl */ `
   vec3 coal = mix(vec3(0.0025), vec3(0.013, 0.0115, 0.0115), smoothstep(0.04, 0.5, seam));
   diffuseColor.rgb = mix(diffuseColor.rgb, coal, charred);
   float powder = fbm(vPaintPos * 15.0) + 0.16 * worldN.y;
-  float ash = vBurn.z * smoothstep(0.42, 0.66, powder);
+  float ash = burn.z * smoothstep(0.42, 0.66, powder);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.095, 0.09, 0.088) * (0.6 + 0.8 * vnoise(vPaintPos * 90.0)), ash * 0.9);
 
-  diffuseColor.rgb *= mix(1.0, 0.12 + 0.88 * smoothstep(0.05, 0.6, crumbs), loose * step(vBurn.x, 0.0));
+  diffuseColor.rgb *= mix(1.0, 0.12 + 0.88 * smoothstep(0.05, 0.6, crumbs), loose * step(burn.x, 0.0));
 
   // Embers breathe: slow air moving over them wakes one patch and lets another sleep. The glow
   // starts in the cracks and spreads over the surface as it gets hotter.
   float air = vnoise(vPaintPos * 6.0 + vec3(0.0, -uTime * 0.25, uTime * 0.14)) * 0.75 + vnoise(vPaintPos * 17.0 - uTime * 0.1) * 0.25;
   float awake = smoothstep(0.42, 0.78, air + 0.06 * sin(uTime * 0.8 + vGrain.x * 7.0) - 0.14 * worldN.y);
-  float heat = vBurn.y * mix(0.16, 0.92, awake) * (0.55 + 0.45 * uFire);
+  float heat = burn.y * mix(0.16, 0.92, awake) * (0.55 + 0.45 * uFire);
   float below = 0.55 - 0.45 * worldN.y;      // the side that faces the bed glows more
   float g = max(heat * 1.4 - 0.26 - seam * 1.6, 0.0) * max(charred, loose) * (0.5 + 0.9 * below) * (1.0 - 0.85 * ash);
   totalEmissiveRadiance += vec3(2.6 * g, 0.42 * g * g, 0.07 * g * g * g);
@@ -278,7 +279,7 @@ const BURNT_GLSL = /* glsl */ `
   vec2 aside = vPaintPos.xz + to * ahead;
   float flames = smoothstep(-0.05, 0.12, ahead) * exp(-dot(aside, aside) * 14.0) * smoothstep(0.05, 0.2, high) * (1.0 - smoothstep(0.4, 0.95, high / uSize));
   float outline = 1.0 - min(abs(dot(nonPerturbedNormal, normalize(vViewPosition))), 1.0);
-  totalEmissiveRadiance += (vec3(1.3, 0.23, 0.027) * pow(outline, 4.0) + vec3(0.06, 0.007, 0.0) * outline) * flames * uFire * (1.0 - loose * step(vBurn.x, 0.5));
+  totalEmissiveRadiance += (vec3(1.3, 0.23, 0.027) * pow(outline, 4.0) + vec3(0.06, 0.007, 0.0) * outline) * flames * uFire * (1.0 - loose * step(burn.x, 0.5));
 }`;
 
 /** Teach a painted material about the fire it stands in, and how to burn. */

@@ -69,8 +69,8 @@ export function createSound() {
   return {
     get on() { return on; },
     async toggle(want = !on) {
+      if (want && !audio) try { audio = start(); } catch { return; } // no sound here: the button stays off
       on = want;
-      if (on && !audio) audio = start();
       if (!audio) return;
       if (on) await audio.ctx.resume();
       audio.out.gain.setTargetAtTime(on ? 0.8 : 0, audio.ctx.currentTime, 0.25);

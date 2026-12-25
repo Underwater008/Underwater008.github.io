@@ -154,7 +154,7 @@ void build(inout vec3 colour, inout vec3 n, inout float rough, inout vec3 light)
   float d2 = dot(to, to);
   float lamp = max(dot(vN, to) / sqrt(d2), 0.0) * ${(RADIUS * RADIUS).toFixed(4)} / d2 * uLamp;
 
-  n = bump(n, (grain * 0.001 + fine * 0.001) * (1.0 - ply * 0.5));
+  n = bump(n, -vViewPosition, (grain * 0.001 + fine * 0.001) * (1.0 - ply * 0.5));
 
   float s = side && under < 0.002 && abs(p.y - WORD_Y) < 0.11 ? cutAt(p) : -1.0;
   float cut = smoothstep(-pixel, pixel, s);
@@ -211,7 +211,7 @@ void print(inout vec3 colour, inout vec3 n, inout float rough, inout vec3 light)
   rough = 0.88;
   // the lamp is brightest where the paper faces us; the crate keeps daylight off the poles
   float facing = max(dot(n, normalize(vViewPosition)), 0.0);
-  n = bump(n, land * 0.0022 + chalk * 0.0012);
+  n = bump(n, -vViewPosition, land * 0.0022 + chalk * 0.0012);
   light += colour * uLamp * (0.16 + 0.84 * facing * facing);
   colour *= 0.35 + 0.65 * (1.0 - smoothstep(0.45, 0.95, abs(u.y + 0.1)));
 }

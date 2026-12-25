@@ -320,7 +320,7 @@ vec3 writing(vec3 photo, vec2 uv) {
   int glyph = int(texelFetch(tText, ivec2(i % uLength, 0), 0).r * 255. + .5);
 
   // Fresh letters are heavier. So are those the pulse passes, the ripples that run out from
-  // Woulder while he thinks, and the words around him when he speaks.
+  // Woulder in thought, and the words around it when it speaks.
   float far = length((middle - uWoulder) * vec2(uSize.x / uSize.y, 1.));
   float fresh = max(1. - clamp(age, 0., 1.), .4 * exp(-fract(beat) * 14.));
   fresh = max(fresh, uThink * exp(-far * 2.) * pow(max(.5 + .5 * sin(far * 24. - uTime * 5.), 0.), 6.));

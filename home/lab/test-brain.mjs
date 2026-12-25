@@ -115,7 +115,13 @@ const mine = reply('who are you').text;
 for (const [how, broken] of Object.entries({ 'the line drops': stumbles(true), 'it goes silent': stumbles(false), 'it ends too soon': cutOff('Warm, '), 'something fails': fails('Warm, ') })) {
   const { brain, say } = await talk(broken, stream('Hello.'), broken);
   const known = await say(), next = await say(), unknown = await say('how heavy is driftwood');
-  check(`live: when ${how}, the notes finish it, or the wind does`, known === mine && next === 'Hello.' && unknown === 'Warm, ... The wind took the rest.' && brain.live, [known, next, unknown].join(' | '));
+  const torn = 'Warm, ... The wind took the rest.';
+  check(`live: when ${how}, what was read stays, and the notes go on from there`, known === `${torn} ${mine}` && next === 'Hello.' && unknown === torn && brain.live, [known, next, unknown].join(' | '));
+}
+{
+  const { say } = await talk(cutOff('纸船在树脂里'), cutOff('Warm. Mostly.'));
+  const half = await say('树脂是什么做的'), done = await say();
+  check('live: a Chinese answer that breaks off ends in Chinese, and a complete sentence is an answer', /^纸船在树脂里……后面的话被风吹走了。/.test(half) && !/The wind/.test(half) && done === 'Warm. Mostly.', [half, done].join(' | '));
 }
 {
   const { say, calls } = await talk(stream('Hello.'));

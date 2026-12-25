@@ -178,7 +178,7 @@ void carve(inout vec3 colour, inout vec3 n, inout float rough, inout vec3 light)
   colour = mix(colour, uInk, compass * 0.32);
   colour = mix(colour, uWorn * (0.7 + 0.6 * fine), worn);
   rough = mix(0.86, 0.6, worn);
-  n = bump(n, (fine * 0.005 + strokes * 0.0011) * (1.0 - cut) - compass * 0.0008);
+  n = bump(n, -vViewPosition, (fine * 0.005 + strokes * 0.0011) * (1.0 - cut) - compass * 0.0008);
 
   // a little light spills over the lip; the frame gets less of everything than the rune
   vec3 eye = normalize(vToEye);

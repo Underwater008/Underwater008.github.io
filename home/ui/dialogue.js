@@ -48,6 +48,8 @@ function linkUp(element) {
  * Types a line into an element, a letter at a time. The untyped rest is already laid out
  * but invisible, so words never jump to the next row. `start` resolves to true once the
  * line is complete, or to false if another one came first.
+ * A browser that translates the page would take out the nodes being typed into, so it is
+ * given the line only when it is complete, as plain text.
  */
 function createTyper({ onLetter, instant }) {
   let run = null;
@@ -72,6 +74,11 @@ function createTyper({ onLetter, instant }) {
     run.length = run.spans.reduce((n, s) => n + s.text.length, 0);
     run.target.replaceChildren(...run.spans.map((s) => s.span));
   };
+  const plain = () => {
+    if (!run || run.plain) return;
+    run.plain = run.target.translate = true;
+    for (const s of run.spans) s.span.textContent = s.text;
+  };
   return {
     get busy() { return !!run && (run.shown < run.length || run.open); },
     /** What is still to come. It begins where the next letter will be. */
@@ -81,6 +88,7 @@ function createTyper({ onLetter, instant }) {
       this.stop();
       return new Promise((done) => {
         run = { target, shown: 0, wait: 0, speed, open, done };
+        target.translate = false;
         build(open ? line : together(line));
         if (instant && !open) run.shown = run.length;
         paint();
@@ -97,7 +105,7 @@ function createTyper({ onLetter, instant }) {
       run.shown = run.length;
       paint();
     },
-    stop() { this.finish(); run?.done(false); run = null; },
+    stop() { this.finish(); plain(); run?.done(false); run = null; },
     update(dt) {
       if (!run) return;
       if (run.shown < run.length) {
@@ -112,6 +120,7 @@ function createTyper({ onLetter, instant }) {
         paint();
       } else if (!run.open && !run.settled) {
         run.settled = true;
+        plain();
         run.done(true);
       }
     },

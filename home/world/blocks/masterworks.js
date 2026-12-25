@@ -132,11 +132,11 @@ void wrap(inout vec4 colour, inout vec3 n, inout float rough, inout float metaln
   // foil remembers every hand that held it: soft dents, and creases down the narrow sides
   float dents = 0.6 * vnoise(vec2(p.x * 9.0 + seed, p.y * 6.0 + vAt.z * 20.0)) + 0.25 * vnoise(vec2(p.x * 20.0, p.y * 15.0 + seed));
   float creases = 0.7 * vnoise(vec2(p.y * 7.0 + seed, vAt.z * 42.0 + p.y * 5.0)) + 0.3 * vnoise(vec2(p.y * 17.0 - seed, vAt.z * 64.0 - p.y * 11.0));
-  n = bump(n, dents * 0.008 * (1.0 - fold) + creases * fold * 0.013 * (1.0 - smoothstep(0.003, 0.009, pixel)));
+  n = bump(n, -vViewPosition, dents * 0.008 * (1.0 - fold) + creases * fold * 0.013 * (1.0 - smoothstep(0.003, 0.009, pixel)));
   busy = clamp(length(fwidth(n)) * 3.0 - 0.15, 0.0, 1.0);
 
   // pleats beside the seals, fine ribs across them. When the ribs are too fine to see, plain silver
-  vec3 right = normalize(vRight - n * dot(vRight, n)), up = cross(n, right);
+  vec3 right = normalize(vRight - n * dot(vRight, n) + 1e-6), up = cross(n, right);
   float ribs = crimp * (1.0 - smoothstep(0.002, 0.004, pixel));
   float deep = 0.009 * exp(-17.0 * max(fromSeal, 0.0)) * (1.0 - crimp), pleat = pleats(p, seed, pixel);
   n -= right * (deep * (pleats(p + vec2(0.002, 0.0), seed, pixel) - pleat) / 0.002 + 0.3 * cos(p.x * 460.0) * ribs);
@@ -153,7 +153,7 @@ void wrap(inout vec4 colour, inout vec3 n, inout float rough, inout float metaln
   float r = length(q);
   float turn = atan(q.y, q.x) + (vnoise(vec2(atan(q.y, q.x) * 11.0, r * 9.0 + seed)) - 0.5) * 0.75 * smoothstep(0.02, 0.12, r);
   vec2 way = mix(vec2(cos(turn), sin(turn)), vec2(1.0, 0.0), max(crimp, float(!front)));
-  right = normalize(vRight - n * dot(vRight, n));
+  right = normalize(vRight - n * dot(vRight, n) + 1e-6);
   across = right * way.x + cross(n, right) * way.y;
   along = cross(n, across);
 

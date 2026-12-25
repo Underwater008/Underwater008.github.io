@@ -121,6 +121,14 @@ const tests = {
     await page.locator('#ask').fill('i want to die');
     await page.keyboard.press('Enter');
     check('distress gets an address to click at once, and is not sent anywhere', await until(page, () => document.querySelector('.talk-log a[href="https://findahelpline.com/"]')) && requests.length === 1, requests.length);
+    await page.route(/functions\/v1\/woulder/, (route) => (/are you slow/.test(route.request().postData() ?? '') ? null : route.fallback())); // no answer ever comes
+    await page.locator('#ask').fill('are you slow');
+    await page.keyboard.press('Enter');
+    await until(page, () => document.querySelector('.talk').classList.contains('thinking'));
+    check('while Woulder is thinking there is nothing to click', (await page.locator('.chip').count()) === 0);
+    await page.locator('#ask').fill('i want to die');
+    await page.keyboard.press('Enter');
+    check('a new question does not wait for the old one', await until(page, () => /findahelpline/.test(document.querySelector('.talk-log > :last-child').textContent) && !document.querySelector('.talk').classList.contains('thinking'), null, 5000));
     check('no errors', errors.length === 0, errors[0] ?? '');
     await done();
   },
@@ -192,6 +200,50 @@ const tests = {
     await page.evaluate(() => scrollBy(0, 300)); // what an iPhone does to show the field
     await page.waitForTimeout(1500);
     check('a keyboard that pushes the page up, too', await chatting(page) && await at(page, 5), (await beat(page)).toFixed(2));
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+    const low = await open(), covered = []; // very low windows, also from zooming in
+    for (const [width, height] of [[576, 316], [667, 280], [740, 268], [844, 340]]) {
+      await low.page.setViewportSize({ width, height });
+      for (const n of [4, 6]) {
+        await go(low.page, n);
+        await until(low.page, (n) => (n === 4 ? /planet/ : /dice/).test(document.querySelector('.talk-line').textContent), n);
+        covered.push(...await low.page.evaluate((n) => [...document.querySelectorAll(`[data-beat="${n}"] .links a`)].filter((a) => a.getBoundingClientRect().bottom > document.querySelector('.talk').getBoundingClientRect().top + 3).map((a) => `${a.textContent} at ${innerWidth}x${innerHeight}`), n));
+      }
+    }
+    check('in low windows no link is under the box', !covered.length, covered.join(', '));
+    await low.done();
+  },
+  async fingers() {
+    const { page, errors, done } = await open(phone);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+    await go(page, 3);
+    await touch('touchStart', [195, 200]);
+    await go(page, 3.4);
+    await touch('touchStart', [195, 200], [215, 210]);
+    await touch('touchEnd', [195, 200]);
+    await page.waitForTimeout(1500);
+    check('the page holds still under a finger', Math.abs((await beat(page)) - 3.4) < 0.02, (await beat(page)).toFixed(2));
+    await touch('touchEnd');
+    check('and comes to rest once the last one is lifted', await at(page, 4), (await beat(page)).toFixed(2));
+    await until(page, () => /planet/.test(document.querySelector('.talk-line').textContent));
+    await touch('touchStart', await page.evaluate(() => { const r = document.querySelector('.talk-line span').getBoundingClientRect(); return [r.left + 40, r.top + 10]; }));
+    await go(page, 4.7); // Woulder begins another line, and the word under the finger is gone
+    await until(page, () => /Foil/.test(document.querySelector('.talk-line').textContent));
+    await touch('touchEnd');
+    check('even when what was touched is no longer there', await at(page, 5), (await beat(page)).toFixed(2));
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
+  async paper() {
+    const { page, errors, done } = await open();
+    await go(page, 5);
+    await until(page, () => /Foil/.test(document.querySelector('.talk-line').textContent));
+    await page.evaluate(() => addEventListener('beforeprint', () => { window.printed = [...document.querySelectorAll('.work .said')].filter((e) => e.getBoundingClientRect().height > 0).length; }));
+    await page.pdf();
+    check('on paper every work is there', (await page.evaluate(() => window.printed)) === 7, await page.evaluate(() => window.printed));
+    check('and then the film goes on where it was', await page.evaluate(() => document.documentElement.classList.contains('live')) && await at(page, 5), (await beat(page)).toFixed(2));
     check('no errors', errors.length === 0, errors[0] ?? '');
     await done();
   },

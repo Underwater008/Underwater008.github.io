@@ -1,9 +1,9 @@
-// Woulder: a block of pale stone with moss on his head, a carved face, and hands and feet
+// Woulder: a block of pale stone with moss on its head, a carved face, and hands and feet
 // that float where you would expect them.
 
 import { Bone, BoxGeometry, BufferGeometry, Color, DoubleSide, Euler, Float32BufferAttribute, Group, Matrix3, Matrix4, Mesh, MeshStandardMaterial, Quaternion, ShaderChunk, Skeleton, SkinnedMesh, Uint8BufferAttribute, Vector3, Vector4 } from 'three';
 import { clamp, handOf, mix, smooth } from '../story.js';
-import { NOISE_GLSL, seeded } from './look.js';
+import { BUMP_GLSL, NOISE_GLSL, seeded } from './look.js';
 
 // ---------------------------------------------------------------------------------
 // Carving. A stone starts as a rough block and is shaped by flat cuts, like the real
@@ -473,13 +473,6 @@ const PAINT_GLSL = /* glsl */ `
     float d = length((f - o) * vec2(1., .75 + .5 * hash21(i + 9.1)));
     return step(1. - amount, hash21(i + 1.7)) * (1.0 - smoothstep(r - s, r + s, d)) * min(1., r / s);
   }
-  // tilt the normal by a height in metres (Mikkelsen); never steeper than a brush stroke
-  vec3 emboss(vec3 n, vec3 pos, float h, float w) {
-    vec3 dx = dFdx(pos), dy = dFdy(pos), a = cross(dy, n), b = cross(n, dx);
-    vec2 slope = clamp(vec2(dFdx(h), dFdy(h)), -.2 * w, .2 * w);
-    float det = dot(dx, a);
-    return normalize(abs(det) * n - sign(det) * (slope.x * a + slope.y * b));
-  }
   float cloudy(vec3 p) { return .62 * vnoise(p) + .38 * vnoise(p * 2.3 + 7.); }
 `;
 
@@ -512,12 +505,12 @@ const FACE_GLSL = /* glsl */ `
 `;
 
 /**
- * What a photographer would do. The fire stands beside and a little behind him, so his face
- * would stay dark: for him alone its light is brought round to the front, close enough to
+ * What a photographer would do. The fire stands beside and a little behind Woulder, whose face
+ * would stay dark: for Woulder alone its light is brought round to the front, close enough to
  * fall off across the stone, and a little paler. The side it does not reach gets a cool
  * fill, the undersides a glow from the lit sand, and every edge catches some sky.
  */
-const KEY_LIGHT = new Vector3(-1.95, 0.9, 0.3); // from where he stands
+const KEY_LIGHT = new Vector3(-1.95, 0.9, 0.3); // from where Woulder stands
 const LIGHT_UNIFORMS = 'uniform vec3 uKey, uHemiSky, uMoonLight, uFireLight;';
 const staged = (shader) => shader
   .replace('#include <lights_fragment_begin>', ShaderChunk.lights_fragment_begin.replace('pointLight = pointLights[ i ];', `
@@ -556,7 +549,7 @@ function stoneMaterial(light, tier) {
         ${LIGHT_UNIFORMS}
         varying vec4 vPaint; // distance to an edge, distance into moss, part, is it the face
         varying vec3 vSpot, vFlat, vToEye, vRight, vUp;
-        ${NOISE_GLSL}${PAINT_GLSL}${FACE_GLSL}`)
+        ${NOISE_GLSL}${BUMP_GLSL}${PAINT_GLSL}${FACE_GLSL}`)
       .replace('#include <normal_fragment_maps>', /* glsl */ `
         {
           vec3 p = vSpot + vPaint.z * vec3(3.7, 1.9, 5.3), side = abs(vFlat);
@@ -589,7 +582,7 @@ function stoneMaterial(light, tier) {
           float cool = smoothstep(-.03, .06, patches);
           c = mix(c, ${hex('#8c7c84')}, .5 * smoothstep(-.42, -.05, patches) * (1. - cool));
           c = mix(c, mix(${hex('#4c526a')}, ${hex('#737b93')}, vnoise(p * 6.)) * (.88 + .24 * grain), (.88 - .4 * flank) * cool);
-          // spatter: loose drops all over, and a cloud of it beside his smile
+          // spatter: loose drops all over, and a cloud of it beside the smile
           float drops = spatter(st + 3., .05, .34, w) + spatter(st + 8., .083, .2, w);
           float spray = .7 * smoothstep(.3, .55, vnoise(p * 3.1 + 20.) + .3 * vSpot.x);
           if (vPaint.w > .5) spray = max(spray, 1.25 * exp(-dot(vSpot.xy - vec2(.24, .5), (vSpot.xy - vec2(.24, .5)) * vec2(26., 12.))));
@@ -608,7 +601,7 @@ function stoneMaterial(light, tier) {
           if (body) c *= mix(.6, 1., smoothstep(-.02, .3, vSpot.y));
           if (vPaint.z > 4.5) c *= mix(${hex('#8a6a55')} * .8, vec3(.9), smoothstep(-.01, .1, vSpot.y + .04 * (bristle - .5)));
 
-          normal = emboss(normal, -vViewPosition, h, w);
+          normal = bump(normal, -vViewPosition, clamp(vec2(dFdx(h), dFdy(h)), -.2 * w, .2 * w)); // never steeper than a brush stroke
 
           if (vPaint.w > .5) {
             vec2 q = vSpot.xy;
@@ -798,7 +791,7 @@ const blip = (x, width) => 1 - smooth(0, width, Math.abs(x));
 /** 1 between two moments, with soft ends. */
 const during = (x, from, to) => smooth(from - 0.2, from, x) * (1 - smooth(to, to + 0.2, x));
 const chance = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
-/** 1 while the eyes are shut in a blink. Now and then he blinks twice. */
+/** 1 while the eyes are shut in a blink. Now and then it is two. */
 function blinking(t) {
   const n = Math.floor(t / 3.7), at = t - n * 3.7 - 1.2 - chance(n) * 1.8;
   return Math.max(blip(at, 0.09), chance(n + 9) > 0.7 ? blip(at - 0.3, 0.09) : 0);
@@ -865,7 +858,7 @@ export function create({ env, quality }) {
     m.talk = talk;
     m.poke = poke;
     m.laugh = smooth(0.12, 0.4, poke);
-    m.load = Math.sin(Math.PI * smooth(0.7, 1, raise)); // the weight arrives, he gives a little, then pushes back
+    m.load = Math.sin(Math.PI * smooth(0.7, 1, raise)); // the weight arrives, Woulder sinks a little, then pushes back
 
     // Letters come and go; the hands move with whole sentences.
     const words = talk > 0.05 ? 1 : 0;
@@ -881,7 +874,7 @@ export function create({ env, quality }) {
     m.land = m.cheer * (blip(beat, 0.16) + blip(beat - 1, 0.16));
     m.wonder = think * (1 - m.cheer) * m.alert;
 
-    m.seek = m.alert * (1 - smooth(1.84, 1.94, p)); // a hand over his eyes: is that a boat?
+    m.seek = m.alert * (1 - smooth(1.84, 1.94, p)); // a hand over the eyes: is that a boat?
 
     // One wave hello, and a few to say goodbye at the very end of the page.
     const hello = smooth(1.86, 1.98, p) * (1 - smooth(2.2, 2.36, p)), bye = smooth(L.end - 0.7, L.end - 0.3, p);
@@ -891,8 +884,8 @@ export function create({ env, quality }) {
 
   function poseBody(stage) {
     const { t, layout: L, pointer } = stage;
-    // What he looks at: the eyes get there at once, then the whole block follows as far as it
-    // will go. He likes to stand a little turned towards the fire.
+    // What it looks at: the eyes get there at once, then the whole block follows as far as it
+    // will go. It likes to stand a little turned towards the fire.
     look.copy(stage.woulder.look).sub(object.position).applyAxisAngle(UP, -L.woulderYaw);
     const far = Math.hypot(look.x, look.z);
     const watch = smooth(3, 6, look.z) * m.alert; // looking at the visitor
@@ -940,7 +933,7 @@ export function create({ env, quality }) {
       under.at.y += 0.018 * Math.sin(t * 1.3) - 0.05 * m.load;
       under.elbow.copy(OPEN.under.elbow).add(under.at);
       open.blend(under, m.raise);
-      const round = Math.sin(Math.PI * m.raise); // out and around, not through his own head
+      const round = Math.sin(Math.PI * m.raise); // out and around, not through its own head
       goal.at.x -= 0.34 * round;
       goal.at.z += 0.1 * round;
       goal.elbow.x -= 0.3 * round;
@@ -985,11 +978,11 @@ export function create({ env, quality }) {
     foot.rotation.set(-0.5 * m.asleep - 0.35 * m.air, side * (0.27 + 0.1 * m.raise) + body.at[0] * 0.4, 0);
   }
 
-  // What lies on his head is a hat: it goes along with every nod, giggle and hop.
+  // What lies on Woulder's head is a hat: it goes along with every nod, giggle and hop.
   const calm = [], still = new Matrix4(), moved = new Matrix4(), upright = new Quaternion(), size = new Vector3();
   function wearHats({ dt, blocks }) {
     const { at } = body;
-    if (!blocks.some((b) => b.worn > 0)) { // how he stands when nothing is funny
+    if (!blocks.some((b) => b.worn > 0)) { // how Woulder stands when nothing is funny
       const k = m.laugh > 0 || m.cheer > 0 ? 0 : 1 - Math.exp(-2 * dt);
       at.forEach((v, i) => { calm[i] = mix(calm[i] ?? v, v, k); });
       return;

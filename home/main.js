@@ -197,9 +197,10 @@ async function play() {
     const { x, y } = stage.blocks[2].pos.clone().project(world.camera);
     blocks.flick(stage, x, y);
   });
+  let labelled = ''; // not read from the page: a browser may have translated it
   function offerStack(p) {
     const label = blocks?.loose ? 'Stack them again' : 'Knock it down';
-    if (stack.textContent !== label) stack.textContent = label;
+    if (labelled !== label) stack.textContent = labelled = label;
     stack.classList.toggle('hidden', !blocks || p < 9.7 || p > 10.7);
     stack.classList.toggle('quiet', !blocks?.loose || chatting);
   }
@@ -302,6 +303,21 @@ async function play() {
   resize();
   addEventListener('resize', resize);
   new ResizeObserver(measure).observe($('#story')); // the typeface arrives late and changes the length of the credits
+
+  // On paper the film is the picture book.
+  let paper = null;
+  addEventListener('beforeprint', () => {
+    if (over || paper) return;
+    paper = { at: scroll.at, dress: root.className };
+    root.className = '';
+  });
+  addEventListener('afterprint', () => {
+    if (!paper) return;
+    root.className = paper.dress;
+    measure();
+    scroll.put(paper.at);
+    paper = null;
+  });
 
   // The shots leave room for the dialogue box on a normal window. On a short one the box takes a
   // bigger share, and on a phone the browser's own bar covers the foot of the picture. So slide

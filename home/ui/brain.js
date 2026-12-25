@@ -212,7 +212,7 @@ export function createBrain({ url, patience = PATIENCE }) {
           whole ||= Boolean(message.done);
         }
       }
-      if (!whole || !text.trim()) throw new Error('cut off');
+      if (!text.trim() || (!whole && !/[.!?…。！？]["”’)）」]*$/.test(clean(text)))) throw new Error('cut off'); // a text that ends with a full stop will do
     } catch (e) {
       if (signal?.aborted) throw e;
       throw Object.assign(new Error(e.message, { cause: e }), { status: e.status, say: e.say, half: clean(text) });
@@ -254,7 +254,10 @@ export function createBrain({ url, patience = PATIENCE }) {
           // Not there, not for us or switched off: no use asking again. Everything else gets a second chance.
           const gone = [403, 404, 503].includes(e.status), refused = [400, 413, 429].includes(e.status);
           if (gone || (!refused && ++misses > 1)) { live = false; jot('woulder', 'offline'); }
-          if (e.half && !local.sure) local.text = `${e.half} ... The wind took the rest.`; // it broke off, and the notes know no better
+          if (e.half) { // it broke off: what was read already stays, and the notes, if they know, go on from there
+            const torn = isChinese(e.half) ? `${e.half}……后面的话被风吹走了。` : `${e.half} ... The wind took the rest. `;
+            local.text = (torn + (local.sure ? local.text : '')).trim();
+          }
         }
       }
       if (!local.urgent) remember(question, local.text);

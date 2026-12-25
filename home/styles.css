@@ -89,6 +89,7 @@ html:not(.live) { scroll-padding-bottom: 9rem; } /* what the keyboard comes to m
 .loading .corner { opacity: 0 !important; }
 @keyframes breathe { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
 .live #world { position: fixed; inset: 0; width: 100%; height: 100vh; height: 100lvh; touch-action: manipulation; opacity: 1; transition: opacity 1.6s ease; }
+.live .seen { display: none; }
 .live.loading #world { opacity: 0; }
 .live.loading :is(#story, .corner) :is(a, button) { pointer-events: none; } /* nobody can see them yet */
 .live #story { position: relative; pointer-events: none; }
@@ -360,13 +361,18 @@ html:not(.live) { scroll-padding-bottom: 9rem; } /* what the keyboard comes to m
   .talk:not(.aside, .chat) .talk-name { right: 17.6rem; }
 }
 /* Lower still: title and links in a row each, and a text without room below them moves up as it is typed. */
-@media (max-height: 315px) and (min-width: 481px) {
+@media (max-height: 315px) and (min-width: 481px), (max-height: 345px) and (min-width: 481px) and (max-width: 660px) {
   .live .work .caption { width: auto; right: 10.5rem; }
   .live .work h2 { max-width: none; }
-  .talk:not(.aside, .chat) .talk-line { max-height: max(3.9em, 100svh - 11rem); overflow-y: auto; }
+  .live .work .what { max-width: 35vw; } /* up to the picture in the smoke */
+  .live .links a { background: rgb(4 8 14 / 0.72); } /* they lie on it */
+  .talk:not(.aside, .chat) .talk-line { max-height: max(3.9em, 100svh - 12.2rem); overflow-y: auto; }
 }
 @media (max-height: 315px) and (min-width: 720px) {
-  .talk:not(.aside, .chat) .talk-line { max-height: max(3.9em, 100svh - 9rem); }
+  .talk:not(.aside, .chat) .talk-line { max-height: max(3.9em, 100svh - 10.2rem); }
+}
+@media (max-height: 260px) and (min-width: 481px) {
+  .live .work .what { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
 /* narrow, also from zooming in: the box stands under the credits */
 @media (max-aspect-ratio: 11/10), (max-width: 480px) {
@@ -392,6 +398,18 @@ html:not(.live) { scroll-padding-bottom: 9rem; } /* what the keyboard comes to m
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation: none !important; transition-duration: 0.01s !important; }
   .live #world { transition-duration: 0.3s !important; }
+}
+/* On paper: a booklet in ink. Pictures that stand behind the text are not printed. */
+@media print {
+  :root { --fg: var(--ink); }
+  .talk, .corner, .hint, .stack, .offer, .skip, .wait, .again, #world { display: none !important; }
+  html:not(.live) :is(.title, .quote, .hello) .caption { min-height: 0; padding-block: 1.6rem; }
+  html:not(.live) .gate .caption::before { display: none; }
+  html:not(.live) .work .caption { padding-block: 2rem; }
+  html:not(.live) .credits { padding-bottom: 0; }
+  html:not(.live) .credits .roll { padding-top: 3rem; }
+  .caption, .credit, .bio { break-inside: avoid; }
+  :is(.who, .credits h3) { break-after: avoid; }
 }
 @media (forced-colors: active) {
   .talk, .talk.chat { border: 1px solid; }

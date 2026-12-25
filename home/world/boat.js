@@ -9,7 +9,7 @@
 
 import { BufferAttribute, BufferGeometry, Color, Group, LinearMipmapLinearFilter, Mesh, MeshLambertMaterial, Vector3 } from 'three';
 import { BLOCKS, BOAT, KEPT, mix } from '../story.js';
-import { NOISE_GLSL } from './look.js';
+import { BUMP_GLSL, NOISE_GLSL } from './look.js';
 
 /** How brightly the lantern burns: alone at sea, and pulled up beside a fire. */
 export const GLOW = { sea: 2.2, shore: 1 };
@@ -234,6 +234,7 @@ uniform vec3 uInk;
 uniform float uLamp, uLantern;
 const vec2 PAGE = vec2(${PAGE.toFixed(2)}, ${(PAGE / 2).toFixed(3)});
 ${NOISE_GLSL}
+${BUMP_GLSL}
 /** A thin line at distance d. Never thinner than a pixel: far away it fades instead. */
 float line(float d, float width) {
   float w = max(width, fwidth(d));
@@ -253,13 +254,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, uInk, ink * (outside ? 0.86 : 0.96));`;
 
 // Folds are grooves, and the paper between them is never quite flat.
 const FRAGMENT_RELIEF = /* glsl */ `#include <normal_fragment_maps>
-{
-  float height = 0.012 * fbm(vPage * vec2(7.0, 3.5) + 3.0) - 0.005 * fold - 0.004 * worn;
-  vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
-  vec3 r1 = cross(dy, normal), r2 = cross(normal, dx);
-  float det = dot(dx, r1);
-  normal = normalize(abs(det) * normal - sign(det) * (dFdx(height) * r1 + dFdy(height) * r2));
-}`;
+normal = bump(normal, -vViewPosition, 0.012 * fbm(vPage * vec2(7.0, 3.5) + 3.0) - 0.005 * fold - 0.004 * worn);`;
 
 const FRAGMENT_GLOW = /* glsl */ `#include <emissivemap_fragment>
 {

@@ -151,7 +151,7 @@ vec2 sand(vec2 p) {
     vec2 d = p - s.xy;
     d = vec2(d.x * cos(s.z) - d.y * sin(s.z), d.x * sin(s.z) + d.y * cos(s.z));
     d = abs(d / vec2(0.15, 0.2 - 0.03 * sign(d.y)));
-    float e = pow(d.x * d.x * d.x + d.y * d.y * d.y, 0.333) + 0.26 * (vnoise(p * 10.0) - 0.5); // squarish, like his feet
+    float e = pow(d.x * d.x * d.x + d.y * d.y * d.y, 0.333) + 0.26 * (vnoise(p * 10.0) - 0.5); // squarish, like Woulder's feet
     float foot = 1.0 - smoothstep(0.70, 1.0, e);
     h = mix(h, -0.026, foot) + 0.022 * vnoise(p * 6.0 + 4.0) * exp(-sq((e - 1.2) * 4.0));
     pale -= 0.2 * foot;

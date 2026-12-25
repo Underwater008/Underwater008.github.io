@@ -421,6 +421,12 @@ export const lines = {
   hat: ['A hat. Nobody ever gave me a hat.', 'Does it suit me?', 'Heavier than moss. I\'ll keep it.'],
 };
 
+// The first and the last picture of the picture book, for people who cannot see them.
+export const scenes = {
+  title: 'Night over a black beach. Red threads tie a small paper boat to stars that spell XIAO, and a mossy stone sits by a campfire.',
+  gate: 'Sunrise on the beach. The seven blocks stand as a gate with the sun in it, and Woulder holds a white flower beside the smoking fire.',
+};
+
 export const thanks = {
   text: 'Thanks to whoever first held fire, the wind, the tide, the night, and the morning after.',
   source: 'from the credits of Uncredited',

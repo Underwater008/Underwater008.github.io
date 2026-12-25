@@ -198,7 +198,7 @@ vec3 worldPoint(vec3 p) { return (modelMatrix * vec4(p, 1.0)).xyz; }
  * between what one wall shows and what the next one does.
  */
 vec4 edgeNear(vec3 p, float width) {
-  vec3 e = uHalf - abs(p);
+  vec3 e = max(uHalf - abs(p), 0.0); // on the outline a pixel can lie beside the block
   float d = max(min(e.x, e.y), min(max(e.x, e.y), e.z)); // the middle one: the smallest is the wall itself
   vec3 n = sign(p) * exp(-e * 40.0);
   return vec4(normalize(n), exp(-d / width));
@@ -256,7 +256,7 @@ void main() {
   dir = refract(dir, wall, 1.0 / BEND);
   for (int i = 0; i < BOUNCES; i++) {
     vec3 leave = (sign(dir) * uHalf - p) / dir;
-    float reach = min(leave.x, min(leave.y, leave.z));
+    float reach = max(min(leave.x, min(leave.y, leave.z)), 0.0);
     if (trapped) {
       vec4 thing = contents(p * uTurn, dir * uTurn, reach);
       c += through * thing.rgb * thing.a;

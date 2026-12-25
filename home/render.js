@@ -2,7 +2,7 @@
 // complete before any script runs: for search engines, screen readers, slow phones and
 // browsers without WebGL. With WebGL the same elements become the captions of the film.
 
-import { archive, borrowed, lines, person, quote, thanks, works } from './content.js';
+import { archive, borrowed, lines, person, quote, scenes, thanks, works } from './content.js';
 import { BEAT, BLOCKS } from './story.js';
 
 if (works.length !== BLOCKS) throw new Error(`content.js needs exactly ${BLOCKS} works, because the gate is built from ${BLOCKS} blocks. It has ${works.length}.`);
@@ -19,10 +19,14 @@ const beat = (n, id, body, cls = '') => `
       </div>
     </section>`;
 
+/** Words for a picture that stands behind the text in the picture book. In the film the canvas has its own. */
+const seen = (text) => `<span class="seen sr-only" role="img" aria-label="${esc(text)}"></span>`;
+
 const title = () => beat(BEAT.title, 'top', `
         <h1>${esc(person.name)}</h1>
         <p class="trade">${esc(person.trade)}</p>
-        <p>${esc(person.tagline)}</p>`, 'title');
+        <p>${esc(person.tagline)}</p>
+        ${seen(scenes.title)}`, 'title');
 
 const crossing = () => beat(BEAT.crossing, 'crossing', `
         <blockquote><p>${esc(quote.text)}</p><cite>${esc(quote.source)}</cite></blockquote>`, 'quote');
@@ -41,6 +45,7 @@ const work = (w, i) => beat(BEAT.works + i, w.id, `
         <p class="links">${w.links.map(link).join(' ')}</p>`, 'work');
 
 const gate = () => beat(BEAT.gate, 'gate', `
+        ${seen(scenes.gate)}
         <blockquote><p>${esc(lines.epigraph.text)}</p><cite>${esc(lines.epigraph.source)}</cite></blockquote>
         <p class="said">${plain(lines.gateBook)}</p>`, 'gate quote');
 

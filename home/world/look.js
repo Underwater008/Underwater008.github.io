@@ -24,14 +24,15 @@ float fbm(vec2 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2
 float fbm(vec3 p){ float a=.5, s=0.; for(int i=0;i<4;i++){ s+=a*vnoise(p); p=p*2.03+vec3(17.1,9.2,5.3); a*=.5; } return s; }
 `;
 
-/** Dents in a surface that has none: tilts the normal by the slope of `height`, in metres. For MeshStandardMaterial. */
+/** Dents in a surface that has none: tilts the normal at `pos` by a height in metres, or by its slope across and up the screen (Mikkelsen). */
 export const BUMP_GLSL = /* glsl */ `
-vec3 bump(vec3 n, float height) {
-  vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition);
-  vec3 a = cross(py, n), b = cross(n, px);
+vec3 bump(vec3 n, vec3 pos, vec2 slope) {
+  vec3 px = dFdx(pos), py = dFdy(pos), a = cross(py, n), b = cross(n, px);
   float det = dot(px, a);
-  return normalize(abs(det) * n - sign(det) * (dFdx(height) * a + dFdy(height) * b));
+  vec3 bent = abs(det) * n - sign(det) * (slope.x * a + slope.y * b);
+  return dot(bent, bent) > 1e-30 ? normalize(bent) : n; // seen exactly from the edge there is nothing left of it
 }
+vec3 bump(vec3 n, vec3 pos, float height) { return bump(n, pos, vec2(dFdx(height), dFdy(height))); }
 `;
 
 /** Block-world palette. sRGB. */
