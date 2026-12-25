@@ -1,0 +1,315 @@
+/* Recursive has axes for formality and spacing, so one typeface plays every part:
+   titles are linear and light, Woulder is casual, the terminal is monospaced. */
+@font-face {
+  font-family: Recursive;
+  src: url('/home/recursive.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+:root {
+  --paper: #f4eddf;
+  --ink: #14181a;
+  --ember: #ff8b3d;
+  --moss: #56782c;
+  --red: #d8372a;
+  --sea: #9fd6d2;
+  --edge: clamp(20px, 3.6vw, 56px);
+  --fg: var(--paper);
+  --keyboard: 0px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { background: #04080e; -webkit-text-size-adjust: 100%; }
+body {
+  font: 400 1rem/1.5 Recursive, system-ui, sans-serif;
+  font-variation-settings: 'MONO' 0, 'CASL' 0;
+  color: var(--fg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3 { font-weight: 300; line-height: 1.05; letter-spacing: -0.01em; text-wrap: balance; }
+a { color: inherit; text-underline-offset: 0.22em; text-decoration-thickness: 1px; }
+button, input { font: inherit; color: inherit; font-variation-settings: inherit; background: none; border: 0; padding: 0; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 4px; border-radius: 4px; }
+cite { font-style: normal; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.skip { position: fixed; z-index: 9; top: 12px; left: 12px; padding: 0.7rem 1.1rem; border-radius: 99px; background: var(--paper); color: var(--ink); }
+.skip:not(:focus) { clip-path: inset(50%); pointer-events: none; }
+
+/* ------------------------------------------------------------- the picture-book page
+   Shown without WebGL or without scripts: the same words, with stills from the film. Night
+   until the gate, then a short sunrise, then the credits in daylight. */
+html:not(.live) { --night: #060c13; }
+html:not(.live) body { background: var(--night); }
+html:not(.live) #world { display: none; }
+html:not(.live) .caption { max-width: 60rem; margin: 0 auto; padding: clamp(3rem, 9vh, 7rem) var(--edge); }
+html:not(.live) .title { background: linear-gradient(transparent 72%, var(--night)), url('/home/still-title.webp') 50% 100% / cover; }
+html:not(.live) .title .caption { max-width: none; min-height: 100svh; display: flex; flex-direction: column; justify-content: end; gap: 0.5rem; }
+html:not(.live) h1 { font-size: clamp(2.2rem, 5vw, 4rem); }
+html:not(.live) h2 { font-size: clamp(2rem, 5vw, 3.4rem); margin: 1.6rem 0 0.7rem; }
+html:not(.live) .said { max-width: 46ch; margin: 1rem 0; font-size: 1.15rem; font-variation-settings: 'CASL' 1; }
+html:not(.live) .poster { width: 100%; height: auto; border-radius: 6px; }
+html:not(.live) .gate .caption::before { content: ''; display: block; aspect-ratio: 16 / 9; margin-bottom: 1.8rem; border-radius: 6px; background: url('/home/still-gate.webp') 50% 50% / cover; }
+html:not(.live) blockquote p { font-size: clamp(1.4rem, 3vw, 2.1rem); font-weight: 300; line-height: 1.35; max-width: 32ch; text-wrap: balance; }
+html:not(.live) cite { display: block; margin-top: 0.8em; opacity: 0.8; }
+html:not(.live) .credits { padding-bottom: 9rem; color: var(--ink); background: linear-gradient(var(--night), #4a4a63 7rem, #b98076 12rem, #f0c79d 17rem, #f3e3d0 24rem); }
+html:not(.live) .credits .roll { padding-top: 25rem; }
+html:not(.live) .talk-line { max-height: 16em; transition: max-height 0.6s, opacity 0.3s; }
+html:not(.live) .talk.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
+@media (min-width: 1100px) {
+  html:not(.live) .credits .roll { max-width: 78rem; margin: 0; padding-right: calc(var(--edge) + 26rem); }
+}
+@media (max-aspect-ratio: 1/1) {
+  html:not(.live) .title { background-image: linear-gradient(transparent 80%, var(--night)), url('/home/still-title-tall.webp'); }
+  html:not(.live) .title .caption { justify-content: start; }
+}
+
+.offer { padding: 0.9rem var(--edge); background: rgb(255 139 61 / 0.14); }
+
+/* -------------------------------------------------------------------------- the film */
+/* While it loads: one ember, breathing. */
+.loading body::after {
+  content: ''; position: fixed; left: 50%; top: 62%; width: 7px; height: 7px; margin: -3px; border-radius: 50%;
+  background: #ffc27a; box-shadow: 0 0 12px 4px #ff7a2c, 0 0 60px 18px rgb(255 90 20 / 0.35);
+  animation: breathe 2.6s ease-in-out infinite;
+}
+.loading .corner { opacity: 0 !important; }
+@keyframes breathe { 0%, 100% { opacity: 0.25; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }
+.live #world { position: fixed; inset: 0; width: 100%; height: 100lvh; touch-action: pan-y; opacity: 1; transition: opacity 1.6s ease; }
+.live.loading #world { opacity: 0; }
+.live #story { position: relative; pointer-events: none; }
+.live #story :is(a, button) { pointer-events: auto; }
+.live .beat { height: 100svh; }
+.live .poster, .live .beat:not(.credits) .said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.live .caption {
+  position: fixed;
+  opacity: var(--on, 0);
+  color: var(--fg);
+  text-shadow: 0 0 1.4em rgb(4 8 14 / 0.55), 0 0 0.2em rgb(4 8 14 / 0.35);
+  transition: color 0.8s;
+}
+.live .caption.off { pointer-events: none; }
+.live .caption.off :is(a, button) { pointer-events: none; }
+.live.day { --fg: var(--ink); color-scheme: light; }
+.live.day .caption, .live.day .corner { text-shadow: 0 0 1em rgb(255 244 228 / 0.6); }
+
+.live .title .caption { left: var(--edge); bottom: calc(var(--edge) + env(safe-area-inset-bottom)); max-width: min(26rem, 80vw); }
+.live h1 { font-size: clamp(1.7rem, 2.7vw, 2.5rem); }
+.live .title p { margin-top: 0.5rem; opacity: 0.82; max-width: 26ch; }
+
+.live .quote .caption { left: 0; right: 0; top: 9svh; padding: 0 var(--edge); text-align: center; }
+.live .quote blockquote p { max-width: 19.5em; margin: auto; font-size: clamp(1.25rem, 2.15vw, 2rem); font-weight: 300; line-height: 1.38; text-wrap: balance; }
+.live .quote cite { display: block; margin-top: 1em; font-size: 0.9rem; opacity: 0.75; }
+
+/* The picture in the smoke begins about a quarter of the way in. */
+.live .work .caption { left: var(--edge); top: calc(min(var(--edge), 4.6vh) + env(safe-area-inset-top)); width: clamp(11.5rem, calc(24.6vw - var(--edge) - 0.8rem), 25rem); }
+.live .work :is(.what, .role) { text-wrap: balance; }
+.live .work h2 { width: max-content; max-width: calc(34vw - var(--edge)); font-size: clamp(1.9rem, min(3.5vw, 5vh), 3.5rem); margin-left: -0.04em; } /* up to the picture in the smoke */
+.what { margin-top: 0.9rem; }
+.role { opacity: 0.72; }
+.links { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 1.1rem; }
+.live .links a {
+  padding: 0.5rem 1rem; border: 1px solid currentcolor; border-radius: 99px; text-decoration: none; line-height: 1.2; white-space: nowrap;
+  background: rgb(4 8 14 / 0.3); transition: background 0.2s, color 0.2s;
+}
+.live .links a:hover { background: var(--paper); color: var(--ink); text-shadow: none; }
+.live.day .links a { background: rgb(255 250 240 / 0.35); }
+.live.day .links a:hover { background: var(--ink); color: var(--paper); }
+
+.live .gate .caption { left: auto; right: var(--edge); top: 15svh; width: min(34vw, 30rem); padding: 0; text-align: left; }
+
+/* corner links */
+.corner { position: fixed; z-index: 3; top: calc(var(--edge) * 0.7 + env(safe-area-inset-top)); right: var(--edge); display: flex; align-items: center; gap: 1.1rem; color: var(--fg); transition: color 0.8s, opacity 0.5s; text-shadow: 0 0 1em rgb(4 8 14 / 0.6); }
+.corner a { text-decoration: none; padding: 0.6rem 0; }
+.corner a:hover { text-decoration: underline; }
+.corner a { transition: opacity 0.4s; }
+.corner.rolling a { opacity: 0; pointer-events: none; }
+.corner button { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -12px; }
+.corner svg { width: 22px; height: 22px; fill: none; stroke: currentcolor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.corner .wave { opacity: 0; transition: opacity 0.2s; }
+.corner [aria-pressed='true'] .wave { opacity: 1; }
+.corner [aria-pressed='true'] .mute { opacity: 0; }
+
+.hint { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: grid; justify-items: center; gap: 0.35rem; font-size: 0.95rem; opacity: 0; transition: opacity 0.8s; color: var(--paper); }
+.hint.on { opacity: 0.85; }
+.hint:not(.on) { pointer-events: none; }
+.hint svg { width: 20px; height: 20px; fill: none; stroke: currentcolor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; animation: nod 2.2s ease-in-out infinite; }
+@keyframes nod { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(5px); } }
+
+.stack { position: fixed; z-index: 3; right: var(--edge); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 8px); padding: 0.75rem 1.2rem; border-radius: 99px; background: var(--ink); color: var(--paper); transition: opacity 0.4s, transform 0.4s; }
+.stack.hidden, .stack.quiet:not(:focus-visible) { opacity: 0; pointer-events: none; transform: translateY(8px); }
+.stack.hidden { visibility: hidden; }
+
+/* ------------------------------------------------------------------------- dialogue */
+.talk {
+  position: fixed; z-index: 4; left: 50%; bottom: calc(max(18px, env(safe-area-inset-bottom)) + var(--keyboard));
+  width: min(660px, calc(100vw - 24px)); translate: -50% 0;
+  padding: 1.55rem 1.75rem 0.5rem;
+  color: var(--ink); background: var(--paper);
+  border-radius: 34px 38px 32px 36px / 36px 32px 38px 34px;
+  box-shadow: 0 16px 50px rgb(2 5 9 / 0.45), inset 0 -3px 0 rgb(148 124 86 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.5);
+  font-weight: 500; font-variation-settings: 'MONO' 0, 'CASL' 1;
+  transition: opacity 0.45s, transform 0.6s cubic-bezier(0.3, 1.5, 0.5, 1), background 0.45s, color 0.45s, border-radius 0.45s, box-shadow 0.45s, font-variation-settings 0.5s, font-weight 0.5s;
+}
+.talk.aside { left: auto; right: var(--edge); translate: 0 0; width: 23rem; }
+.talk.hidden { opacity: 0; transform: translateY(26px) scale(0.96); pointer-events: none; }
+.talk-name {
+  position: absolute; top: -0.95rem; left: 1.7rem; padding: 0.28rem 1.05rem 0.34rem; border-radius: 99px; rotate: -2.5deg;
+  background: var(--moss); color: #fffaf0; font-weight: 700; line-height: 1.3;
+  transition: background 0.45s, color 0.45s, border-radius 0.45s, rotate 0.45s, left 0.45s, top 0.45s;
+}
+.talk-line { min-height: 4.5em; padding-right: 2.6rem; font-size: 1.12rem; line-height: 1.5; }
+.talk .rest { opacity: 0; font-style: normal; }
+.talk .name { color: #a8431a; font-weight: 700; }
+.talk-next { position: absolute; right: 1.1rem; bottom: 4.1rem; width: 44px; height: 44px; display: grid; place-items: center; color: #a8431a; opacity: 0.35; transition: opacity 0.3s; }
+.talk-next svg { width: 24px; height: 24px; fill: currentcolor; }
+.talk.done .talk-next { opacity: 1; }
+.talk.done .talk-next svg { animation: nod 1.5s ease-in-out infinite; }
+.talk.last .talk-next { display: none; }
+.talk.last .talk-line { min-height: 0; padding-right: 0; }
+.talk-form { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.35rem; border-top: 2px dotted rgb(20 24 26 / 0.22); }
+.talk-form input { flex: 1; min-width: 0; height: 3rem; outline: 0; }
+.talk-form input::placeholder { color: rgb(20 24 26 / 0.62); opacity: 1; }
+.talk-form button { width: 44px; height: 44px; display: grid; place-items: center; margin-right: -0.5rem; opacity: 0.75; }
+.talk-form button:hover { opacity: 1; }
+.talk-form svg { width: 22px; height: 22px; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.prompt { width: 0; overflow: hidden; transition: width 0.4s; color: var(--ember); }
+.talk-log, .talk-chips, .talk-note, .talk-close { display: none; }
+
+/* the same box as a terminal */
+.talk.chat {
+  color: #d9ebe8; background: rgb(3 9 13 / 0.9);
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px rgb(159 214 210 / 0.38), 0 20px 70px rgb(0 0 0 / 0.55);
+  font-weight: 400; font-variation-settings: 'MONO' 1, 'CASL' 0;
+  padding-top: 2.7rem;
+}
+.talk.chat .talk-name { top: 0.75rem; left: 1.75rem; padding: 0; rotate: 0deg; border-radius: 0; background: transparent; color: var(--sea); font-weight: 500; }
+.talk.chat .talk-close { display: block; position: absolute; top: 0.2rem; right: 1rem; min-width: 44px; height: 44px; color: var(--sea); opacity: 0.8; }
+.talk.chat .talk-close:hover { opacity: 1; }
+.talk.chat :is(.talk-line, .talk-next) { display: none; }
+.talk.chat .talk-log { display: block; max-height: min(38svh, 20rem); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(159 214 210 / 0.3) transparent; }
+.talk.chat .talk-log:empty { display: none; }
+.talk-log .q { color: var(--sea); margin-top: 0.7rem; }
+.talk-log .q::before { content: '> '; color: var(--ember); }
+.talk-log .a { margin-top: 0.2rem; min-height: 1.5em; }
+.talk-log .a:empty::after, .talk.thinking .a:last-of-type:empty::after { content: '▮'; color: var(--ember); animation: blink 0.9s steps(2) infinite; }
+.talk.chat .name { color: #ffb27c; font-weight: 500; }
+.talk-log .show { display: inline-block; margin: 0.6rem 0 0.2rem; padding: 0.3rem 0.8rem; border: 1px solid var(--ember); color: #ffb27c; }
+.talk-log .show:hover { background: var(--ember); color: #0a0f12; }
+.talk.chat .talk-chips { display: grid; justify-items: start; margin-top: 0.5rem; counter-reset: chip; }
+.talk.chat .talk-chips:empty { display: none; }
+.chip { counter-increment: chip; padding: 0.36rem 0; text-align: left; color: #b6cfcc; }
+.chip::before { content: '[' counter(chip) '] '; color: var(--ember); }
+.chip:hover { color: #fff; }
+.talk.chat .talk-form { border-top: 1px solid rgb(159 214 210 / 0.22); margin-top: 0.7rem; }
+.talk.chat .talk-form input { caret-color: var(--ember); caret-shape: block; }
+.talk.chat .talk-form input::placeholder { color: rgb(217 235 232 / 0.6); }
+.talk.chat .prompt { width: 1ch; }
+.talk.chat.live .talk-note { display: block; font-size: 0.8rem; opacity: 0.62; padding-bottom: 0.4rem; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* -------------------------------------------------------------------------- credits */
+.live .credits { min-height: 100svh; height: auto; color: var(--ink); --fg: var(--ink); }
+.credits .roll { max-width: 66rem; margin: 0 auto; padding: 22svh var(--edge) 0; }
+.live .credits .roll { margin: 0; padding-bottom: 60svh; padding-right: calc(var(--edge) + 23rem + 3rem); max-width: 78rem; }
+/* The last screen belongs to the beach: thanks in the sky, sea and fire below. */
+.live .thanks { margin: 85svh auto 0; font-size: clamp(1.4rem, 2.2vw, 2.2rem); } /* fits between the gate and Woulder */
+.live :is(.thanks, .seal, .again) { width: calc(100vw - 2 * var(--edge)); max-width: none; padding: 0 max(0px, 50vw - 19rem - var(--edge)); text-align: center; }
+.credits h2 { font-size: clamp(2.2rem, 5vw, 4.4rem); }
+.bio { max-width: 34ch; margin-top: 1rem; font-size: clamp(1.1rem, 1.6vw, 1.35rem); text-wrap: pretty; }
+.group { margin-top: clamp(3.2rem, 9vh, 6rem); }
+.credits h3 { font-size: clamp(1.4rem, 2.2vw, 1.9rem); margin-bottom: 1.3rem; }
+.credits dl { display: grid; gap: 0.95rem; }
+.credit { display: grid; grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); gap: 0.1rem 2rem; }
+.credit dt { font-weight: 600; }
+.credit dd { max-width: 62ch; }
+.credit dt button { text-align: left; font-weight: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.22em; text-decoration-color: rgb(20 24 26 / 0.35); }
+.credit dt button:hover { text-decoration-color: currentcolor; }
+.credit dd a { white-space: nowrap; }
+.contact p { font-size: clamp(1.15rem, 2vw, 1.6rem); overflow-wrap: anywhere; }
+.thanks { margin-top: clamp(4rem, 12vh, 8rem); font-size: clamp(1.4rem, 2.6vw, 2.2rem); font-weight: 300; line-height: 1.35; max-width: 26ch; text-wrap: balance; }
+.seal { margin-top: 1.4rem; line-height: 0; }
+.seal img { width: 58px; height: auto; rotate: 3deg; }
+.again { margin-top: 1.3rem; }
+
+/* --------------------------------------------------------------------------- phones */
+@media (max-aspect-ratio: 1/1) {
+  .live .work .caption { left: 20px; right: 20px; width: auto; top: calc(14px + env(safe-area-inset-top)); }
+  .live .work h2 { width: auto; max-width: none; font-size: clamp(1.5rem, 6.6vw, 2.6rem); padding-right: 8.5rem; }
+  .live .work .what { margin-top: 0.3rem; }
+  .live .work .role { display: none; }
+  .live .links { margin-top: 0.55rem; gap: 0.45rem; }
+  .live .links a { padding: 0.42rem 0.85rem; font-size: 0.95rem; }
+  .corner { top: calc(4px + env(safe-area-inset-top)); right: 16px; gap: 0.6rem; }
+  .live .quote .caption { top: 11svh; }
+  .live .quote blockquote p { font-size: clamp(1.15rem, 5.2vw, 1.9rem); }
+  .live .gate .caption { left: 0; right: 0; width: auto; top: 12svh; padding: 0 var(--edge); text-align: center; }
+  .hint { left: 20px; transform: none; grid-auto-flow: column; align-items: center; bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .live .title .caption { bottom: auto; top: calc(14px + env(safe-area-inset-top)); left: 20px; }
+  .corner.rolling { opacity: 0 !important; pointer-events: none; }
+  .talk { padding: 1.3rem 1.25rem 0.3rem; bottom: calc(max(10px, env(safe-area-inset-bottom)) + var(--keyboard)); }
+  .talk-line { font-size: 1rem; line-height: 1.42; min-height: 5.7em; padding-right: 2.1rem; }
+  .talk-next { right: 0.5rem; bottom: 3.5rem; }
+  .credit { grid-template-columns: 1fr; }
+  .live .credits .roll { padding-right: var(--edge); }
+  .talk.aside { left: 50%; right: auto; translate: -50% 0; width: min(660px, calc(100vw - 24px)); }
+  .talk.aside .talk-line { max-height: 16em; transition: max-height 0.6s, opacity 0.3s; }
+  .talk.aside.quiet:not(.chat) .talk-line { max-height: 0; opacity: 0; }
+  .stack { bottom: auto; top: calc(56px + env(safe-area-inset-top)); right: 16px; }
+}
+@media (max-width: 1100px) and (min-aspect-ratio: 1/1) {
+  .live .work .role { display: none; }
+  .stack { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 12.5rem); }
+}
+@media (max-height: 700px) and (min-aspect-ratio: 1/1) {
+  .talk { padding: 1.25rem 1.5rem 0.25rem; }
+  .talk-line { min-height: 3em; font-size: 1.05rem; line-height: 1.45; }
+  .talk-next { bottom: 3.6rem; }
+  .live .gate .caption { top: max(15svh, 100px); }
+  .live .credits .roll { padding-bottom: 54svh; }
+  .live .thanks { font-size: 1.5rem; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .talk { width: min(560px, 60vw); padding: 0.85rem 1.2rem 0; bottom: calc(max(8px, env(safe-area-inset-bottom)) + var(--keyboard)); border-radius: 24px; }
+  .talk-name { top: -1.05rem; font-size: 0.85rem; }
+  .talk-line { min-height: 2.6em; font-size: 0.94rem; line-height: 1.3; }
+  .talk-form { margin-top: 0.15rem; }
+  .talk-form input { height: 2.5rem; }
+  .talk-next { right: 0.6rem; bottom: 2.7rem; }
+  .talk.chat { padding-top: 2.2rem; }
+  .talk.chat .talk-log { max-height: 36svh; }
+  .live .work h2 { font-size: 1.5rem; }
+  .live .work .role { display: none; }
+  .live .work .what { margin-top: 0.4rem; font-size: 0.92rem; }
+  .live .links { margin-top: 0.6rem; gap: 0.4rem; }
+  .live .links a { padding: 0.35rem 0.8rem; font-size: 0.92rem; }
+  .corner { top: 0; }
+  .live .gate .caption { top: 50px; }
+  .live .quote blockquote p { font-size: 1.15rem; }
+  .live .quote cite { margin-top: 0.4em; }
+  .stack { bottom: 10rem; }
+}
+@media (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  .talk { padding: 1.05rem 1.15rem 0; }
+  .talk-line { font-size: 0.95rem; line-height: 1.36; min-height: 5.5em; padding-right: 1.6rem; }
+  .talk-form { margin-top: 0.1rem; }
+  .talk-form input { height: 2.7rem; }
+  .talk-next { bottom: 2.9rem; right: 0.35rem; }
+  .live .work .caption { top: calc(8px + env(safe-area-inset-top)); }
+  .live .work .what { font-size: 0.92rem; margin-top: 0; }
+  .live .links { margin-top: 0.4rem; }
+  .live .links a { padding: 0.32rem 0.75rem; font-size: 0.9rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition-duration: 0.01s !important; }
+  .live #world { transition-duration: 0.3s !important; }
+}
+@media (forced-colors: active) {
+  .talk, .talk.chat { border: 1px solid; }
+}

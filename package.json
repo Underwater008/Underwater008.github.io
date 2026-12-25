@@ -1,5 +1,13 @@
 {
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "chat:knowledge": "node home/lab/make-knowledge.mjs",
+    "chat:test": "node fu/supabase/functions/woulder/test.mjs",
+    "home:test": "node home/lab/test-brain.mjs && node home/lab/test-play.mjs && node home/lab/test-page.mjs"
+  },
   "dependencies": {
+    "cannon-es": "^0.20.0",
     "gasp": "^0.0.2",
     "gsap": "^3.12.5",
     "lil-gui": "^0.19.2",

@@ -1,0 +1,225 @@
+// npm run home:test: clicks through the real page. Starts its own server unless given one:
+//   node home/lab/test-page.mjs [http://localhost:5173/] [name of one test]
+// The chat endpoint is answered here, so nothing leaves this machine.
+import { chromium } from 'playwright';
+
+const [given, only] = process.argv.slice(2);
+const server = given ? null : await (await import('vite')).createServer({ server: { hmr: false, port: 5210 }, logLevel: 'warn' });
+await server?.listen();
+const base = given || server.resolvedUrls.local[0];
+const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+let failed = 0, passed = 0;
+const check = (name, ok, extra = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}${extra !== '' ? `  (${extra})` : ''}`); if (ok) passed++; else failed++; };
+
+const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
+
+async function open({ chat, before, ...options } = {}) {
+  const context = await browser.newContext({ viewport: { width: 900, height: 560 }, ...options });
+  const page = await context.newPage();
+  if (before) await page.addInitScript(before);
+  const errors = [], requests = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && !/status of (404|429|503)|was preloaded/.test(m.text()) && errors.push(m.text().slice(0, 300)));
+  await page.route(/functions\/v1\/woulder/, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({ headers, ...(chat ?? { status: 404, body: '{}' }) });
+  });
+  await page.goto(`${base}?scale=0.1`);
+  await page.waitForFunction(() => !document.documentElement.classList.contains('loading'), null, { timeout: 60000 });
+  return { page, errors, requests, done: () => context.close() };
+}
+const beat = (page) => page.evaluate(() => scrollY / document.querySelector('[data-beat]').offsetHeight);
+const go = (page, b) => page.evaluate((n) => scrollTo(0, n * document.querySelector('[data-beat]').offsetHeight), b);
+const until = (page, fn, arg, timeout = 45000) => // patient: without a graphics card everything happens in slow motion
+  page.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
+const says = (page) => page.locator('.talk .sr-only[aria-live]').textContent();
+
+const tests = {
+  async story() {
+    const { page, errors, done } = await open();
+    check('starts at the title', (await beat(page)) === 0 && await page.locator('h1').isVisible());
+    check('the box is hidden until Woulder is met', await page.locator('.talk').evaluate((e) => e.classList.contains('hidden') && e.inert));
+    await go(page, 2);
+    check('Woulder says hello', await until(page, () => !document.querySelector('.talk').classList.contains('hidden') && /Woulder/.test(document.querySelector('.talk-line').textContent)));
+    await page.locator('.talk-next').click(); // finishes the line
+    check('first tap on ▼ completes the line', await until(page, () => document.querySelector('.talk').classList.contains('done'), null, 1500));
+    await page.locator('.talk-next').click();
+    check('second tap goes to the first block', await until(page, () => Math.abs(scrollY / document.querySelector('[data-beat]').offsetHeight - 3) < 0.02));
+    check('its caption is readable', await until(page, () => Number(getComputedStyle(document.querySelector('#uncredited .caption')).opacity) > 0.95));
+    await go(page, 5.35);
+    check('a half-finished scroll finishes itself', await until(page, () => { const b = scrollY / document.querySelector('[data-beat]').offsetHeight; return Math.abs(b - 6) < 0.02; }), (await beat(page)).toFixed(2));
+    await page.locator('.corner a').click();
+    check('All works goes to the credits', await until(page, () => scrollY / document.querySelector('[data-beat]').offsetHeight > 11.05));
+    await page.waitForTimeout(700);
+    const name = page.locator('.credits dt button', { hasText: 'Roomba OUT!' });
+    await name.click();
+    check('a name in the credits asks Woulder', await until(page, () => /Shiba/.test(document.querySelector('.talk .sr-only[aria-live]').textContent)), (await says(page)).slice(0, 60));
+    await page.locator('.credits dt button', { hasText: 'Stellarune' }).click();
+    check('a block in the credits goes back to it', await until(page, () => Math.abs(scrollY / document.querySelector('[data-beat]').offsetHeight - 6) < 0.02));
+    const sound = page.locator('.corner button');
+    await sound.click();
+    check('sound turns on', (await sound.getAttribute('aria-pressed')) === 'true');
+    await sound.click();
+    check('and off', (await sound.getAttribute('aria-pressed')) === 'false');
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
+  async localChat() {
+    const { page, errors, requests, done } = await open();
+    await go(page, 3);
+    await until(page, () => !document.querySelector('.talk').classList.contains('hidden'));
+    await page.locator('#ask').click();
+    check('typing opens the chat', await until(page, () => document.querySelector('.talk').classList.contains('chat')));
+    check('it suggests three questions', (await page.locator('.chip').count()) === 3);
+    await page.locator('#ask').fill('tell me about the resin wishes');
+    await page.keyboard.press('Enter');
+    check('answers without a server', await until(page, () => /福|bless|wish/i.test(document.querySelector('.talk .sr-only[aria-live]').textContent)), (await says(page)).slice(0, 70));
+    check('asked the server once', requests.length === 1);
+    check('offers to show the block', await until(page, () => !!document.querySelector('.talk-log .show')));
+    await page.locator('.talk-log .show').click();
+    check('and shows it', await until(page, () => Math.abs(scrollY / document.querySelector('[data-beat]').offsetHeight - 7) < 0.02 && !document.querySelector('.talk').classList.contains('chat')));
+    await page.locator('#ask').click();
+    await page.keyboard.press('Escape');
+    check('esc closes the chat', await until(page, () => !document.querySelector('.talk').classList.contains('chat')));
+    await page.locator('#ask').click();
+    await page.locator('.chip').first().click();
+    await until(page, () => !!document.querySelector('.talk-log .a')?.textContent);
+    check('remembers the server is off', requests.length === 1, requests.length);
+    await page.mouse.move(450, 100);
+    await page.mouse.wheel(0, 500);
+    check('scrolling on closes the chat', await until(page, () => !document.querySelector('.talk').classList.contains('chat')));
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
+  async liveChat() {
+    const parts = ['The sea is ', 'thousands of waves. ', '<b>bold</b> ', '[[show:', 'uncredited]]'];
+    const body = parts.map((delta) => `data: ${JSON.stringify({ delta })}\n\n`).join('') + 'data: {"done":true,"remaining":19}\n\n';
+    const { page, errors, requests, done } = await open({ chat: { status: 200, contentType: 'text/event-stream', body } });
+    await go(page, 4);
+    await until(page, () => !document.querySelector('.talk').classList.contains('hidden'));
+    await page.locator('#ask').click();
+    await page.locator('#ask').fill('how does the sea work?');
+    await page.keyboard.press('Enter');
+    check('streams an answer', await until(page, () => /thousands of waves/.test(document.querySelector('.talk-log .a')?.textContent ?? '')));
+    const answer = await page.locator('.talk-log .a').textContent();
+    check('the show tag is not printed', !/\[\[|\]\]/.test(answer), answer);
+    check('markup stays text', /<b>bold<\/b>/.test(answer) && (await page.locator('.talk-log .a b').count()) === 0);
+    check('sends the question and where the visitor is', requests[0]?.messages?.at(-1)?.content === 'how does the sea work?' && requests[0]?.context === 'junk', JSON.stringify(requests[0]).slice(0, 120));
+    check('says answers can be wrong', await page.locator('.talk-note').isVisible());
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
+  async rateLimited() {
+    const { page, done } = await open({ chat: { status: 429, contentType: 'application/json', body: JSON.stringify({ error: 'rate_limited', message: 'That is a lot of questions. Come back tomorrow?', retryAfter: 3600 }) } });
+    await go(page, 3);
+    await until(page, () => !document.querySelector('.talk').classList.contains('hidden'));
+    await page.locator('#ask').click();
+    await page.locator('#ask').fill('Who is Xiao?');
+    await page.keyboard.press('Enter');
+    check('rate limited, but it still answers what it has notes on', await until(page, () => /Zhixuan Xiao/.test(document.querySelector('.talk-log .a')?.textContent ?? '')));
+    await until(page, () => document.querySelector('.chip'));
+    await page.locator('#ask').fill('How heavy is driftwood?');
+    await page.keyboard.press('Enter');
+    check('a rate limit is explained', await until(page, () => /tomorrow/i.test([...document.querySelectorAll('.talk-log .a')].at(-1)?.textContent ?? '')), await page.locator('.talk-log .a').last().textContent());
+    await done();
+  },
+  async keyboard() {
+    const { page, done } = await open();
+    await page.keyboard.press('Tab');
+    const first = await page.evaluate(() => document.activeElement?.textContent?.trim().slice(0, 30));
+    check('Tab reaches something visible first', !!first, first);
+    await page.evaluate(() => document.querySelector('#stellarune .links a').focus());
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    check('focus brings its beat along', await until(page, () => Math.abs(scrollY / document.querySelector('[data-beat]').offsetHeight - 6) < 0.05), (await beat(page)).toFixed(2));
+    check('hidden buttons cannot be focused', await page.evaluate(() => { const b = document.querySelector('.stack'); b.focus(); return document.activeElement !== b; }));
+    await done();
+  },
+  async gate() {
+    const { page, errors, done } = await open();
+    await go(page, 10);
+    check('the gate can be knocked down without a mouse', await until(page, () => { const b = document.querySelector('.stack'); b.focus(); return document.activeElement === b && b.textContent === 'Knock it down'; }));
+    await page.keyboard.press('Enter');
+    check('it falls', await until(page, () => /crash/i.test(document.querySelector('.talk-line').textContent), null, 40000));
+    check('and the button now stacks it', (await page.locator('.stack').textContent()) === 'Stack them again' && await page.locator('.stack').isVisible());
+    await page.keyboard.press('Enter');
+    check('up it goes again', await until(page, () => document.querySelector('.stack').textContent === 'Knock it down'));
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
+  async noStorage() {
+    const { page, errors, done } = await open({ before: () => Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }) });
+    await go(page, 2);
+    check('works with storage switched off', await until(page, () => /Woulder/.test(document.querySelector('.talk-line').textContent)));
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
+  async lostGraphics() {
+    const { page, done } = await open();
+    const lose = () => page.evaluate(() => { const c = document.querySelector('#world'); c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
+    await Promise.all([page.waitForEvent('load'), lose()]);
+    check('a graphics crash starts the film over', await until(page, () => document.documentElement.classList.contains('live') && !document.documentElement.classList.contains('loading'), null, 40000));
+    await lose();
+    await until(page, () => !document.documentElement.classList.contains('live'));
+    await go(page, 1);
+    check('a second one opens the picture book', await until(page, () => !document.documentElement.classList.contains('live') && /picture-book/.test(document.querySelector('.talk-line').textContent)));
+    await done();
+  },
+  async reducedMotion() {
+    const { page, errors, done } = await open({ reducedMotion: 'reduce' });
+    await go(page, 3);
+    check('reduced motion: the line is there at once', await until(page, () => /ocean/.test(document.querySelector('.talk-line').textContent) && !document.querySelector('.talk-line .rest')?.textContent, null, 3000));
+    await page.locator('.talk-next').click();
+    check('reduced motion: next jumps', await until(page, () => Math.abs(scrollY / document.querySelector('[data-beat]').offsetHeight - 4) < 0.02, null, 2000));
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
+  async picturebook() {
+    const context = await browser.newContext({ viewport: { width: 900, height: 700 } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return /webgl/.test(kind) ? null : real.call(this, kind, ...rest); }; });
+    await page.goto(base);
+    await page.waitForTimeout(800);
+    check('without WebGL the page is a picture book', await page.evaluate(() => !document.documentElement.classList.contains('live')));
+    check('with every work and its links', (await page.locator('.work h2:visible').count()) === 7 && (await page.locator('.work .links a:visible').count()) >= 7);
+    check('and pictures', await page.locator('#uncredited .poster').evaluate((i) => (i.scrollIntoView(), i.decode().then(() => i.naturalWidth > 300))));
+    check('no sideways scrolling', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.route(/functions\/v1\/woulder/, (route) => route.fulfill({ status: 404, headers, body: '{}' }));
+    await page.locator('#ask').fill('What is Stellarune?');
+    await page.keyboard.press('Enter');
+    check('the chat still works', await until(page, () => /roll dice/i.test(document.querySelector('.talk-log .a')?.textContent ?? '')));
+    await page.keyboard.press('Escape');
+    await page.locator('.credits dt button', { hasText: 'Roomba OUT!' }).click();
+    check('and so do the names in the credits', await until(page, () => /Shiba/.test(document.querySelector('.talk-line').textContent)));
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await context.close();
+    const slow = await browser.newContext({ viewport: { width: 900, height: 700 } });
+    const p3 = await slow.newPage();
+    await p3.addInitScript(() => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, o) { return o?.failIfMajorPerformanceCaveat ? null : real.call(this, kind, o); }; });
+    await p3.goto(base);
+    check('no graphics chip: the book, with a way to the film', await p3.locator('.offer a').isVisible());
+    await p3.locator('.offer a').click();
+    check('the film can be played anyway', await p3.waitForFunction(() => document.documentElement.classList.contains('live')).then(() => true, () => false));
+    await slow.close();
+    const plain = await browser.newContext({ javaScriptEnabled: false });
+    const p2 = await plain.newPage();
+    await p2.goto(base);
+    check('works without scripts', (await p2.locator('.work h2:visible').count()) === 7);
+    await plain.close();
+  },
+};
+
+// Three at a time: they are independent, and software rendering is slow.
+const queue = Object.entries(tests).filter(([name]) => !only || name === only);
+await Promise.all(Array.from({ length: 3 }, async () => {
+  for (let next; (next = queue.shift());) {
+    try { await next[1](); } catch (e) { check(`${next[0]} ran to the end`, false, String(e).slice(0, 400)); }
+  }
+}));
+await browser.close();
+await server?.close();
+console.log(failed ? `\n${failed} failed` : passed ? '\nall good' : '\nnothing was checked');
+process.exit(failed || !passed ? 1 : 0);

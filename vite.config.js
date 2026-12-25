@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import vitePluginString from 'vite-plugin-string';
 import { cpSync, existsSync } from 'fs';
 import { resolve } from 'path';
+import { pathToFileURL } from 'url';
 
 // Copy fu-presentation/public/* → dist/fu-presentation/ at build time.
 // fu-presentation keeps its own public/ for standalone `vite` dev; this plugin
@@ -43,6 +44,21 @@ const copyMohPresentationsAssets = {
   },
 };
 
+// Fills index.html from home/content.js, so the words exist without JavaScript.
+const homepage = {
+  name: 'homepage-content',
+  configureServer(server) { homepage.server = server; },
+  transformIndexHtml: {
+    order: 'pre',
+    async handler(html, ctx) {
+      if (!html.includes('<!--home:story-->')) return html;
+      const file = resolve(__dirname, 'home/render.js');
+      const page = homepage.server ? await homepage.server.ssrLoadModule(file) : await import(pathToFileURL(file));
+      return html.replace('<!--home:head-->', () => page.renderHead()).replace('<!--home:story-->', () => page.renderStory());
+    },
+  },
+};
+
 module.exports = {
     build: {
       rollupOptions: {
@@ -64,6 +80,7 @@ module.exports = {
 
     plugins: [
       vitePluginString(),
+      homepage,
       copyFuPresentationAssets,
       copyUncreditedAssets,
       copyMohPresentationsAssets,

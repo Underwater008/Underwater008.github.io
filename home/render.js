@@ -1,0 +1,88 @@
+// content.js → HTML. Runs in Node at build time (see vite.config.js), so the page is
+// complete before any script runs: for search engines, screen readers, slow phones and
+// browsers without WebGL. With WebGL the same elements become the captions of the film.
+
+import { archive, lines, person, quote, thanks, works } from './content.js';
+import { BEAT } from './story.js';
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const plain = (s) => esc(s.replace(/\*/g, ''));
+const tidy = (s) => esc(s).replace(/ (\d{1,2})\b/g, '&nbsp;$1'); // "Unreal Engine 5" stays on one line
+const name = (s) => esc(s).replace(/[\u4e00-\u9fff]+/g, '<span lang="zh">$&</span>'); // read aloud properly
+const link = ({ href, label }) => `<a href="${esc(href)}"${/^https?:/.test(href) ? ' target="_blank" rel="noopener"' : ''}>${esc(label)}</a>`;
+
+const beat = (n, id, body, cls = '') => `
+    <section class="beat ${cls}" id="${id}" data-beat="${n}">
+      <div class="caption">${body}
+      </div>
+    </section>`;
+
+const title = () => beat(BEAT.title, 'top', `
+        <h1>${esc(person.name)}</h1>
+        <p>${esc(person.tagline)}</p>`, 'title');
+
+const crossing = () => beat(BEAT.crossing, 'crossing', `
+        <blockquote><p>${esc(quote.text)}</p><cite>${esc(quote.source)}</cite></blockquote>`, 'quote');
+
+const hello = () => beat(BEAT.hello, 'woulder', `
+        <p class="said">${plain(lines.hello)}</p>`, 'hello');
+
+const work = (w, i) => beat(BEAT.works + i, w.id, `
+        <img class="poster" src="/home/clips/${w.id}.webp" alt="${esc(w.alt)}" width="960" height="540" loading="lazy" decoding="async">
+        <h2>${name(w.title)}</h2>
+        <p class="what">${tidy(w.kind)}, ${esc(w.year)}</p>
+        <p class="role">${tidy(w.role)}</p>
+        <p class="said">${plain(w.line)}</p>
+        <p class="links">${w.links.map(link).join(' ')}</p>`, 'work');
+
+const gate = () => beat(BEAT.gate, 'gate', `
+        <blockquote><p>${esc(lines.epigraph.text)}</p><cite>${esc(lines.epigraph.source)}</cite></blockquote>
+        <p class="said">${plain(lines.gateBook)}</p>`, 'gate quote');
+
+// A name in the credits. With scripts it is a button that asks Woulder about it.
+const credit = (item, id) => `
+            <div class="credit"><dt data-ask="${esc(id)}">${esc(item.title)}</dt><dd>${esc(item.note)}${item.href ? ` ${link({ href: item.href, label: 'Open' })}` : ''}</dd></div>`;
+
+const credits = () => `
+    <section class="beat credits" id="about" data-beat="${BEAT.credits}">
+      <div class="roll">
+        <h2 class="who">${esc(person.name)}</h2>
+        <p class="bio">${esc(person.bio)}</p>
+        <div class="group">
+          <h3>Seven blocks</h3>
+          <dl>${works.map((w) => `
+            <div class="credit"><dt data-ask="${w.id}">${name(w.title)}</dt><dd>${tidy(w.kind)}, ${esc(w.year)}. ${w.links.map(link).join(' ')}</dd></div>`).join('')}
+          </dl>
+        </div>${archive.map((g) => `
+        <div class="group">
+          <h3>${esc(g.group)}</h3>
+          <dl>${g.items.map((item) => credit(item, item.title)).join('')}
+          </dl>
+        </div>`).join('')}
+        <div class="group contact">
+          <h3>Say hello</h3>
+          <p><a href="mailto:${esc(person.email)}">${esc(person.email)}</a></p>
+          <p><a href="${esc(person.github)}" target="_blank" rel="noopener">GitHub</a></p>
+        </div>
+        <p class="thanks">${esc(thanks.text)}</p>
+        <p class="seal"><img src="/home/seal.webp" alt="Xiao's red seal" width="350" height="348" loading="lazy"></p>
+        <p class="again"><a href="#top">Back to the first star</a></p>
+      </div>
+    </section>`;
+
+export const renderStory = () => [title(), crossing(), hello(), ...works.map(work), gate(), credits()].join('\n');
+
+export function renderHead() {
+  const description = `${person.name}: ${person.tagline} ${works.map((w) => w.title).join(', ')}.`;
+  const url = 'https://underwater008.github.io/';
+  return `
+  <title>${esc(person.name)}</title>
+  <meta name="description" content="${esc(description)}">
+  <link rel="canonical" href="${url}">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="${url}">
+  <meta property="og:title" content="${esc(person.name)}">
+  <meta property="og:description" content="${esc(person.tagline)}">
+  <meta property="og:image" content="${url}home/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">`;
+}
