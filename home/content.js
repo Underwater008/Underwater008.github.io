@@ -418,6 +418,7 @@ export const lines = {
   poke: ['Hey. That tickles.', 'I\'m a rock, not a button.', 'You found my good side.', 'Careful. I\'m older than you.', 'Mm. Warm hands.'],
   hands: 'You left a handprint. Let\'s see what grows there in the morning.',
   toppled: 'Ha! Good crash. Again?',
+  hat: ['A hat. Nobody ever gave me a hat.', 'Does it suit me?', 'Heavier than moss. I\'ll keep it.'],
 };
 
 export const thanks = {

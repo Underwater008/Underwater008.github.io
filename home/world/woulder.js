@@ -985,6 +985,28 @@ export function create({ env, quality }) {
     foot.rotation.set(-0.5 * m.asleep - 0.35 * m.air, side * (0.27 + 0.1 * m.raise) + body.at[0] * 0.4, 0);
   }
 
+  // What lies on his head is a hat: it goes along with every nod, giggle and hop.
+  const calm = [], still = new Matrix4(), moved = new Matrix4(), upright = new Quaternion(), size = new Vector3();
+  function wearHats({ dt, blocks }) {
+    const { at } = body;
+    if (!blocks.some((b) => b.worn > 0)) { // how he stands when nothing is funny
+      const k = m.laugh > 0 || m.cheer > 0 ? 0 : 1 - Math.exp(-2 * dt);
+      at.forEach((v, i) => { calm[i] = mix(calm[i] ?? v, v, k); });
+      return;
+    }
+    const [yaw, pitch, roll, x, y, z, tall] = calm, across = 1 / Math.sqrt(tall);
+    object.updateMatrix();
+    bone.body.updateMatrix();
+    still.compose(look.set(x, y, z), upright.setFromEuler(tilt.set(pitch, yaw, roll)), size.set(across, tall, across)).premultiply(object.matrix).invert();
+    moved.multiplyMatrices(object.matrix, bone.body.matrix).multiply(still);
+    turn.multiplyQuaternions(object.quaternion, bone.body.quaternion).multiply(upright.premultiply(object.quaternion).invert());
+    for (const b of blocks) {
+      if (!b.worn) continue;
+      b.pos.lerp(look.copy(b.pos).applyMatrix4(moved), b.worn);
+      b.quat.premultiply(upright.identity().slerp(turn, b.worn));
+    }
+  }
+
   function update(stage) {
     const { t, dt, layout: L } = stage;
     object.position.copy(L.woulder);
@@ -1001,6 +1023,7 @@ export function create({ env, quality }) {
     bone.body.rotation.set(b[1], b[0], b[2]);
     bone.body.position.set(b[3], b[4] + 0.24 * m.air, b[5]);
     bone.body.scale.set(across, tall, across);
+    wearHats(stage);
     stepFoot(bone.footL, -1);
     stepFoot(bone.footR, 1);
     open.step(dt, 0.26 * m.air);

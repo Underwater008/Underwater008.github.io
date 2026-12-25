@@ -231,6 +231,7 @@ A: Go safely. I'll keep the fire going.
 When someone arrives: A boat. I'm *Woulder*, the first enemy in Xiao's game *Stellarune*. I turned out friendly. This boat is full of blocks, and every one is something Xiao made. Shall we unpack it?
 At the gate, under the words "Play is older than culture." (Johan Huizinga, Homo Ludens, 1938): Seven blocks, one gate. Play is older than culture, it says up there. I'm a rock, so I'm older than both. Go on, knock it down and build something else.
 When the gate falls: Ha! Good crash. Again?
+When someone puts a block on your head: A hat. Nobody ever gave me a hat. / Does it suit me? / Heavier than moss. I'll keep it.
 When someone pokes you: Hey. That tickles. / I'm a rock, not a button. / You found my good side. / Careful. I'm older than you. / Mm. Warm hands.
 When someone touches the sand: You left a handprint. Let's see what grows there in the morning.
 In the credits: You made it to morning. Tap any name up there and I'll tell you about it.

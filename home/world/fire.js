@@ -332,7 +332,7 @@ function shadowsOnSand() {
   }
   g.setAttribute('color', new BufferAttribute(dark, 4));
   g.setAttribute('normal', new BufferAttribute(new Float32Array(p.count * 3).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
-  const m = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
+  const m = new Mesh(g, new MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -8 }));
   m.renderOrder = -1;
   return m;
 }
@@ -615,7 +615,7 @@ export function create({ env, look, quality, renderer }) {
     ...env.uniforms,
     uSize: { value: 1 }, // height of the flames
     uGlow: { value: 1 },
-    uLean: { value: 0 }, // towards the block being shown
+    uLean: { value: 0 }, // away from the boat, so that it never burns
     uSparks: { value: 0.4 }, // 0..1 how many are flying
     uSmoke: { value: 0.1 },
     uPicture: { value: 0 }, // the memory hangs in the smoke, which makes room for it
@@ -645,7 +645,7 @@ export function create({ env, look, quality, renderer }) {
       const burning = 1 - smooth(0.5, 0.92, stage.dawn); // then only embers and smoke
       uniforms.uSize.value = mix(0.16, 1, burning) * (0.8 + 0.2 * fire);
       uniforms.uGlow.value = 0.75 + 0.25 * fire;
-      uniforms.uLean.value = env.stoke;
+      uniforms.uLean.value = env.stoke * (stage.layout.name === 'tall' ? 1 : -0.45);
       uniforms.uSparks.value = mix(0.06, 0.45 + 0.6 * env.stoke, burning);
       uniforms.uSmoke.value = mix(0.13, 0.03, burning);
       uniforms.uPicture.value = stage.memory.on;

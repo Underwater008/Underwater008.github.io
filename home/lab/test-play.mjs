@@ -9,8 +9,8 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'ok  ' : 'FAIL'} $
 for (const aspect of [1.6, 0.46]) {
   const L = createLayout(aspect), stage = createStage(), camera = new PerspectiveCamera(32, aspect, 0.1, 100);
   stage.layout = L;
-  let crashes = 0, knocks = 0;
-  const play = createPlay({ camera, toWoulder: () => Infinity, onKnock: () => knocks++, onCrash: () => crashes++, onBump: () => {} });
+  let crashes = 0, knocks = 0, hats = 0;
+  const play = createPlay({ camera, toWoulder: () => Infinity, onKnock: () => knocks++, onCrash: () => crashes++, onBump: () => {}, onHat: () => hats++ });
   const step = (seconds, each) => { for (let t = 0; t < seconds; t += 1 / 60) { resolve(stage, L, 10, 5); aim(camera, stage.cam); camera.updateMatrixWorld(); each?.(t); play.update(stage, 1 / 60); } };
   const place = () => stage.blocks.map((b) => b.pos.clone());
   const screen = (i, dy = 0) => { const v = stage.blocks[i].pos.clone().add(new Vector3(0, dy, 0)).project(camera); return [v.x, v.y]; };
@@ -41,6 +41,11 @@ for (const aspect of [1.6, 0.46]) {
   const P = place();
   check('nothing escapes', P.every((p) => p.y > -2.2 && Math.abs(p.x) < 7.5 && p.z < 7 && p.z > -5.2), P.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`).join('  '));
 
+  step(3);
+  const Q = place();
+  step(25);
+  check('what lies still stays where it is', place().every((p, n) => p.distanceTo(Q[n]) < 0.02), `max ${Math.max(...place().map((p, n) => p.distanceTo(Q[n]))).toFixed(3)} m in 25 s`);
+
   // Throw one as hard as a wild mouse can.
   const i = P.map((p, n) => [p.distanceTo(camera.position), n]).sort((a, b) => a[0] - b[0])[0][1];
   play.grab(stage, ...screen(i));
@@ -52,6 +57,17 @@ for (const aspect of [1.6, 0.46]) {
   play.goHome(stage);
   step(2);
   check('blocks fly home', place().every((p, n) => p.distanceTo(home[n]) < 1e-6) && !play.active);
+  // Carry the lintel to Woulder and let go.
+  const [x0, y0] = screen(6), head = new Vector3(L.woulder.x, 1.4, L.woulder.z).project(camera);
+  play.grab(stage, x0, y0);
+  step(1.6, (t) => { const k = Math.min(1, t / 1.2); play.drag(x0 + (head.x - x0) * k, y0 + 0.14 * Math.sin(k * Math.PI) + (head.y - y0) * k); });
+  play.release();
+  step(2);
+  check('a block on that head is a hat', hats === 1 && stage.blocks[6].pos.y > 1.9 && stage.blocks.every((b, i) => b.worn === Number(i === 6)), `at ${stage.blocks[6].pos.toArray().map((n) => n.toFixed(2)).join(', ')}`);
+  play.goHome(stage);
+  step(2);
+  check('until it flies home', stage.blocks.every((b) => b.worn === 0));
+
   // How long does one frame of physics take?
   play.flick(stage, ...screen(2));
   const t0 = performance.now(); step(2); const ms = (performance.now() - t0) / 120;

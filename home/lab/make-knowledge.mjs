@@ -86,6 +86,7 @@ const voice = [
   `When someone arrives: ${lines.hello}`,
   `At the gate, under the words "${lines.epigraph.text}" (${lines.epigraph.source}): ${lines.gate}`,
   `When the gate falls: ${lines.toppled}`,
+  `When someone puts a block on your head: ${lines.hat.join(' / ')}`,
   `When someone pokes you: ${lines.poke.join(' / ')}`,
   `When someone touches the sand: ${lines.hands}`,
   `In the credits: ${lines.credits}`,

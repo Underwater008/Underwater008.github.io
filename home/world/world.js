@@ -120,7 +120,7 @@ export function createWorld({ canvas, modules, quality = pickQuality(), createPo
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      post.resize(Math.round(width * dpr), Math.round(height * dpr), dpr);
+      post.resize(canvas.width, canvas.height, dpr); // whole pixels, as the renderer rounded them
       for (const part of Object.values(parts)) part.resize?.(width, height);
     },
     /** Resolves once every picture asked for so far has arrived, or has failed to. */

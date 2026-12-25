@@ -315,7 +315,7 @@ const fragmentShader = /* glsl */ `
         // the lamp lies low in the hull, so that is where the paper glows most
         vec2 lamp = vec2(max(x - 0.8 * turned.x, 0.0), y - 0.2);
         seen /= 1.0 + 3.0 * dot(lamp, lamp) / (1.0 + soft * soft * 4.0);
-        c += uBoatLight * uBoat.w * mix(0.5, 1.0, uHull.z) * seen * fresnel * 0.7 * exp(-t * 0.05) / (1.0 + soft * 0.6);
+        c += uBoatLight * uBoat.w * mix(0.12, 1.0, uHull.z) * seen * fresnel * 0.7 * exp(-t * 0.05) / (1.0 + soft * 0.6);
       }
       float oval = length(vec2(max(abs(astern) - 1.2, 0.0), abeam));
       c += uBoatLight * uBoat.w * vec3(0.52, 0.74, 0.94) * (0.09 * exp(-oval * 1.2) + 0.013 / (1.0 + oval * oval * 0.2)) * (0.6 + 0.8 * crest);

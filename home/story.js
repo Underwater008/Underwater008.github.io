@@ -42,9 +42,9 @@ const shot = (pos, heading, tilt, fov) => ({ pos: v(...pos), heading: heading * 
 // ---------------------------------------------------------------------------------
 // Two stagings of the same scene. `wide` is laid out left to right, `tall` stacks it.
 
-function wideLayout(aspect) {
+function wideLayout(aspect, back) {
   // Below 16:9, widen the lens so the left-to-right staging still fits.
-  const fit = (fov) => (aspect >= 1.6 ? fov : 2 * Math.atan(Math.tan((fov * DEG) / 2) * (1.6 / aspect)) / DEG);
+  const fit = (fov, by = 1) => 2 * Math.atan(Math.tan((fov * DEG) / 2) * Math.max(1, 1.6 / aspect) * by) / DEG;
   return {
     name: 'wide',
     titleSpan: 19, // half-width of the star name, in degrees
@@ -59,9 +59,9 @@ function wideLayout(aspect) {
     shots: [
       shot([-5, 6, 30], 0, 1, fit(32)), // everything at once: stars, boat, someone waiting by a fire
       shot([0, 5.2, 19.5], 0, -3.5, fit(32)),
-      shot([1, 1.35, 6.7], 6.6, -5.4, fit(32)), // from here the boat fits between the fire and the hand
-      shot([0, 2.35, 10.2], 0, -5.5, fit(32)),
-      shot([-0.2, 1.45, 10.4], -1, -0.4, fit(32)),
+      shot([1, 1.35, 6.7], 6.6, -5.4, fit(32, back)), // from here the boat fits between the fire and the hand
+      shot([0, 2.35, 10.2], 0, -5.5, fit(32, back)),
+      shot([-0.2, 1.45, 10.4], -1, -0.4, fit(32, back)),
       shot([-0.4, 2.6, 11.4], -2, 24, fit(32)), // credits, over open sky
       shot([0.1, 2, 12.6], 0, -2.4, fit(32)), // and back down to the beach to say goodbye
     ],
@@ -93,9 +93,15 @@ function tallLayout(aspect) {
   };
 }
 
-/** Build a staging for a viewport. Call again on resize. */
-export function createLayout(aspect) {
-  const L = aspect < 1 ? tallLayout(aspect) : wideLayout(aspect);
+/** Narrower than this the scene is stacked. The style sheet draws the same line, and a browser's bar may not part the two. */
+const UPRIGHT = 1.1;
+
+/**
+ * Build a staging for a viewport. Call again on resize.
+ * `back`: how much wider the lens is where the dialogue box takes its share of a low window.
+ */
+export function createLayout(aspect, back = 1) {
+  const L = aspect < UPRIGHT ? tallLayout(aspect) : wideLayout(aspect, back);
   L.end = 15; // last beat of the page; main.js knows the real length of the credits
 
   // The sun has to rise exactly through the gate, seen from the "your turn" shot.
@@ -121,7 +127,7 @@ export function fitMemory(L, lift, head) {
   const m = L.memory, cam = L.shots[3];
   const top = Math.atan((1 - 2 * (lift + head)) * Math.tan((cam.fov * DEG) / 2)) + cam.tilt;
   const room = cam.pos.y + (cam.pos.z - m.pos.z) * Math.tan(top) - m.foot;
-  const foot = m.foot - (L.name === 'tall' ? clamp(1.9 - room, 0, 0.9) : 0); // little room on a small phone: hang it lower
+  const foot = m.foot - (L.name === 'tall' ? clamp(2.2 - room, 0, 1.7) : 0); // little room on a small phone: hang it lower
   const height = clamp(room + m.foot - foot, 1, (m.widest * 9) / 16);
   m.width = (height * 16) / 9;
   m.pos.y = foot + height / 2;
@@ -264,7 +270,7 @@ export function createStage() {
     p: 0, t: 0, dt: 0, dawn: 0, title: 1, active: -1, presence: 0, flowers: 0,
     cam: { pos: new Vector3(), heading: 0, tilt: 0, fov: 32 },
     boat: { pos: new Vector3(), quat: new Quaternion(), k: 0, yaw: 0, roll: 0, pitch: 0, sailing: 1, cast: 0 },
-    blocks: Array.from({ length: BLOCKS }, () => ({ pos: new Vector3(), quat: new Quaternion(), scale: 1, held: 0, lifted: 0, settle: 0, thread: 0, show: 1, visible: true })),
+    blocks: Array.from({ length: BLOCKS }, () => ({ pos: new Vector3(), quat: new Quaternion(), scale: 1, held: 0, lifted: 0, settle: 0, thread: 0, worn: 0, show: 1, visible: true })), // worn: lies on Woulder's head
     memory: { index: 0, on: 0 },
     woulder: { awake: 0, raise: 0, offer: 0, cheer: 0, look: new Vector3() },
     // Live inputs, set by main.js rather than by the timeline

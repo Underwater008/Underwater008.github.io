@@ -4,6 +4,9 @@ One continuous shot, driven by scrolling: a paper boat crosses the sea at night,
 seven blocks from it, the blocks become a gate, the sun rises through the gate, and then the
 blocks are yours to knock over. The box at the bottom is both dialogue and chat.
 
+Not announced, for people to find: poke Woulder, touch the sand, build something else out of the gate, or
+put one of its blocks on Woulder's head.
+
 ```bash
 npm install
 npx vite

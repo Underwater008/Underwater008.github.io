@@ -159,6 +159,7 @@ async function play() {
     const aside = p > BEAT.credits - 0.5, there = p > 1.62 && Math.abs(p - BEAT.credits + 0.5) > 0.06;
     dialogue.show(there);
     dialogue.element.classList.toggle('aside', aside);
+    dialogue.element.classList.toggle('farewell', farewell);
     if (!there || !text || (hushed > 0 && !farewell) || (beat < BEAT.credits && Math.abs(p - beat) > 0.4)) return;
     dialogue.say(beat, text, { id: works[beat - BEAT.works]?.id ?? null, more: beat < BEAT.credits });
   }
@@ -274,7 +275,8 @@ async function play() {
     if (w !== width || h !== height) {
       width = w;
       height = h;
-      layout = stage.layout = createLayout(w / h);
+      const back = clamp((390 / window.innerHeight) * Math.max(1, 760 / window.innerWidth), 1, 1.5); // a small phone on its side
+      layout = stage.layout = createLayout(w / h, back);
       world.env.setSunHeading(layout.sunHeading);
       blocks?.goHome(stage);
       reading = -1;
@@ -295,13 +297,31 @@ async function play() {
   // The shots leave room for the dialogue box on a normal window. On a short one the box takes a
   // bigger share, and on a phone the browser's own bar covers the foot of the picture. So slide
   // the whole picture up by the difference, and on a wide one a little more for a fourth line.
-  new ResizeObserver(() => { if (!chatting) boxHeight = dialogue.element.offsetHeight; }).observe(dialogue.element);
+  let foot = 18; // what stays free below the box
+  new ResizeObserver(() => {
+    if (chatting) return;
+    boxHeight = dialogue.element.offsetHeight;
+    foot = Math.max(18, parseFloat(getComputedStyle(dialogue.element).bottom));
+  }).observe(dialogue.element);
+  const covered = () => clamp(height - window.innerHeight, 0, height / 5); // by the browser's bar
+  const nearer = (from, to, dt, speed) => (reduced ? to : to + (from - to) * Math.exp(-dt * speed));
+
+  // Without the box, the first and the last picture show everything at once. Above a browser's bar
+  // a wider lens and half a lift fit all of it into what is left.
+  let bar = covered();
+  function seeOverBar(p, dt) {
+    const ends = Math.max(1 - smooth(1, 1.6, p), smooth(layout.end - 1.2, layout.end - 0.1, p));
+    bar = nearer(bar, ends * covered(), dt, 4);
+    stage.cam.fov = Math.atan(Math.tan((stage.cam.fov * Math.PI) / 360) * (height / (height - bar))) * (360 / Math.PI);
+  }
+
   function liftPicture(p, dt) {
     const tall = layout.name === 'tall';
-    const taken = (boxHeight + 18 + Math.max(0, height - window.innerHeight)) / height;
+    const taken = (boxHeight + foot + covered()) / height;
     const fourth = tall ? 0 : Math.max(0, boxHeight - 170) * 0.9;
-    const wanted = p > 1.3 && p < BEAT.credits - 0.5 ? clamp(taken - (tall ? 0.27 : 0.235), 0, 0.26) * height * 0.85 + fourth : 0;
-    const next = Math.abs(wanted - lifted) < 0.5 ? wanted : lifted + (wanted - lifted) * (1 - Math.exp(-dt * 2.5));
+    const forBox = p > 1.3 && p < BEAT.credits - 0.5 ? clamp(taken - (tall ? 0.27 : 0.235), 0, 0.26) * height * 0.85 + fourth : 0;
+    const wanted = Math.max(forBox, bar / 2);
+    const next = Math.abs(wanted - lifted) < 0.5 ? wanted : nearer(lifted, wanted, dt, 2.5);
     if (next !== lifted || world.camera.view?.fullHeight !== height) {
       lifted = next;
       world.camera.setViewOffset(width, height, 0, lifted, width, height);
@@ -350,7 +370,7 @@ async function play() {
   addEventListener('pointerup', letGo);
   addEventListener('pointercancel', letGo);
 
-  let pokes = 0, hands = 0;
+  let pokes = 0, hands = 0, hats = 0;
   function poke() {
     stage.poke = 1;
     sound.thump(0.35);
@@ -373,14 +393,14 @@ async function play() {
 
   // ------------------------------------------------------------------------------- loop
   const sways = !reduced && matchMedia('(hover: hover)').matches; // the camera leans with the mouse
-  const seen = { tick: 0, x: 0, y: 0 }; // when and from where the last picture was taken
-  let intro = 0, last = 0, loading = null;
+  const seen = { tick: 0, p: 0, text: 0, x: 0, y: 0 }; // when, where and from where the last picture was taken
+  let intro = 0, last = 0, began = 0, loading = null;
 
   function frame(now) {
     if (over) return;
     requestAnimationFrame(frame);
     if (document.hidden) { last = now; return; }
-    if (now - last < 9 && !stale) return; // sixty pictures a second are plenty, whatever the screen can do
+    if (now - last < 9.5 && !stale) return; // sixty pictures a second are plenty, whatever the screen can do
     const real = (now - last) / 1000, dt = Math.min(0.05, real);
     last = now;
     age += dt;
@@ -390,9 +410,10 @@ async function play() {
     if (blocks?.loose && (p < 9.6 || p > 11.4)) blocks.goHome(stage); // while they still are where the visitor left them
     resolve(stage, layout, p, reduced ? 8 : age); // with less motion, wind and water hold their breath
     stage.dt = dt;
+    seeOverBar(p, dt);
 
-    // Opening: the camera slides in from the side until the stars line up.
-    intro = Math.max(0, intro - dt / 6.5);
+    // Opening: the camera slides in from the side until the stars line up. It takes as long on a slow machine.
+    intro = Math.max(0, intro - Math.min(2, real) / 6.5);
     stage.intro = intro * intro * (3 - 2 * intro) * (1 - smooth(0, 0.4, p));
     stage.cam.pos.x -= 15 * stage.intro;
     stage.cam.pos.y += 5 * stage.intro;
@@ -405,6 +426,7 @@ async function play() {
         onKnock: (force) => sound.thump(force),
         onCrash: () => { remark(lines.toppled, 5); stage.cheer = 1; },
         onBump: () => { stage.poke = 1; },
+        onHat: () => { stage.poke = 1; remark(lines.hat[hats++ % lines.hat.length], 5); },
       });
     }).catch(() => setTimeout(() => { loading = null; }, 4000)); // a bad line: ask again in a while
     stage.play = 0;
@@ -425,19 +447,21 @@ async function play() {
     stage.pointer.x += (pointer.x - stage.pointer.x) * ease;
     stage.pointer.y += (pointer.y - stage.pointer.y) * ease;
     world.env.stoke += (Math.max(stage.presence, chatting ? 0.5 : 0) - world.env.stoke) * ease;
-    if (sways) { pointer.sway.x = stage.pointer.x * 0.34; pointer.sway.y = stage.pointer.y * 0.14; }
+    if (sways) { pointer.sway.x = stage.pointer.x * (stage.pointer.x < 0 ? 0.2 : 0.34); pointer.sway.y = stage.pointer.y * 0.14; } // less to the left, where the links are
 
     caption(p, written);
     liftPicture(p, dt);
     sound.update(stage);
 
-    // Behind the credits only the clouds move. A few pictures a second will do, and the machine can rest.
-    const { sway } = pointer, tick = Math.floor(age * 12);
-    const still = p > BEAT.credits + 0.2 && p < layout.end - 1.25 && stage.text === 0 && Math.hypot(sway.x - seen.x, sway.y - seen.y) < 0.001;
+    // Behind the credits only the clouds move, and with less motion only Woulder does. A few pictures
+    // a second will do, and the machine can rest.
+    const { sway } = pointer, { text } = stage, tick = Math.floor(age * 12);
+    const calm = reduced && p === seen.p && text === seen.text && !blocks?.loose;
+    const still = calm || (p > BEAT.credits + 0.2 && p < layout.end - 1.25 && text === 0 && Math.hypot(sway.x - seen.x, sway.y - seen.y) < 0.001);
     if (still && tick === seen.tick && !stale) return;
-    if (!still && !pinned && age > 2) pace.frame(real); // before the picture, because it may empty the canvas
+    if (!still && !pinned && now - began > 2000) pace.frame(real); // before the picture, because it may empty the canvas
     world.render(stage, sway);
-    Object.assign(seen, { tick, x: sway.x, y: sway.y });
+    Object.assign(seen, { tick, p, text, x: sway.x, y: sway.y });
     stale = false;
   }
 
@@ -457,6 +481,7 @@ async function play() {
   scroll.arrive(); // by a direct link, or scrolled while waiting
   if (!reduced && scroll.p < 0.3) intro = 1;
   requestAnimationFrame((now) => {
+    began = now;
     last = now - 16;
     frame(now);
     root.classList.remove('loading');

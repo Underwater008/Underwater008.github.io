@@ -96,7 +96,7 @@ export function create({ env, renderer }) {
         to[i].copy(b.pos);
         to[i].y += top * b.scale;
         from[i].copy(anchors[i]);
-        from[i].x = mix(from[i].x, b.pos.x + (tall ? 9 : i % 2 ? -0.7 : 0.7), hoist); // on a phone it comes in past the picture
+        from[i].x = mix(from[i].x, b.pos.x + (tall ? 9 : -1.2), hoist); // on a phone it comes in past the picture, elsewhere left of 'All works'
         from[i].y = mix(from[i].y, b.pos.y + 13, hoist);
         from[i].z = mix(from[i].z, b.pos.z - 3, hoist);
         uniforms.uSag.value[i] = mix(mix(1.1, 0.4, (i % 3) / 2), 0.02, hoist);

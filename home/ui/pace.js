@@ -24,7 +24,7 @@ export function createPace({ lowest = 0.5, onChange }) {
     get detail() { return detail; },
     /** Once per frame, with the real time since the last one in seconds. */
     frame(seconds) {
-      if (seconds > 1) return; // the tab was asleep
+      if (seconds > 5) return; // the tab was asleep
       if (skip > 0) { skip--; return; }
       times.push(seconds);
       total += seconds;

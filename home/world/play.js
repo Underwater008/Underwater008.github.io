@@ -2,13 +2,14 @@
 // to the visitor: grab one, throw it, stack it. Loaded only when the gate comes into view.
 
 import { Body, Box, ContactMaterial, Cylinder, Material, Plane, PointToPointConstraint, Vec3, World } from 'cannon-es';
-import { Matrix4, Plane as Plane3, Quaternion, Raycaster, Vector2, Vector3 } from 'three';
-import { BLOCK, BLOCKS, LINTEL, smooth } from '../story.js';
+import { Matrix4, Quaternion, Raycaster, Vector2, Vector3 } from 'three';
+import { BLOCK, BLOCKS, clamp, LINTEL, mix, smooth } from '../story.js';
 import { PLACES } from './shore.js';
 import { beachHeight } from './tide.js';
 
 const HALF = (i) => (i === BLOCKS - 1 ? LINTEL : [BLOCK, BLOCK, BLOCK]).map((v) => v / 2);
 const STEP = 1 / 120;
+const HEAD = 1.52; // Woulder is about this tall
 
 /**
  * @param {object} o
@@ -17,13 +18,15 @@ const STEP = 1 / 120;
  * @param {(force: number) => void} o.onKnock  something hit something
  * @param {() => void} o.onCrash               the gate came down
  * @param {() => void} o.onBump                a block hit Woulder
+ * @param {() => void} o.onHat                 a block was put on Woulder's head
  */
-export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump }) {
+export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump, onHat }) {
   let mode = 'story'; // story → play → home → story
   let world, blocks, floor, hand, golem;
-  let grip = null; // { block, joint, plane, target }
+  let grip = null; // { block, joint, at, target… }
   let home = null; // { t, from: [{ pos, quat }] }
   let crashed = false;
+  let worn = 0; // seconds a block has been lying on Woulder's head
   let accumulator = 0;
 
   const ray = new Raycaster();
@@ -40,9 +43,10 @@ export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump }) {
     // blocks together. Gravity × step puts the units right. The coefficients are still low
     // because the limit applies once per contact point, about four to a face.
     world.frictionGravity = new Vec3(0, -20 * STEP, 0);
-    const toy = new Material(), sand = new Material();
+    const toy = new Material(), sand = new Material(), moss = new Material();
     world.addContactMaterial(new ContactMaterial(toy, toy, { friction: 0.16, restitution: 0.1, contactEquationStiffness: 5e7 }));
     world.addContactMaterial(new ContactMaterial(toy, sand, { friction: 0.2, restitution: 0.08, contactEquationStiffness: 5e7 }));
+    world.addContactMaterial(new ContactMaterial(toy, moss, { friction: 0.5, restitution: 0, contactEquationStiffness: 5e7 }));
     const solid = (shape, x, y, z) => { const b = new Body({ mass: 0, material: sand, shape }); b.position.set(x, y, z); world.addBody(b); return b; };
 
     floor = solid(new Box(new Vec3(30, 1, 16)), 0, -1, 13.4); // sand, back edge at z = -2.6
@@ -55,8 +59,9 @@ export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump }) {
     const side = L.name === 'tall' ? 3.2 : 6.4;
     wall(-side, 0, Math.PI / 2); wall(side, 0, -Math.PI / 2);
     solid(new Cylinder(0.72, 0.8, 0.5, 10), 0, 0.25, 0); // the fire
-    golem = solid(new Box(new Vec3(0.44, 0.76, 0.36)), L.woulder.x, 0.76, L.woulder.z);
+    golem = solid(new Box(new Vec3(0.44, HEAD / 2, 0.36)), L.woulder.x, HEAD / 2, L.woulder.z);
     golem.quaternion.setFromEuler(0, L.woulderYaw, 0);
+    golem.material = moss;
     // Stones and driftwood, near enough.
     const { stones, wood } = PLACES[L.name];
     for (const [x, z, w, h, d, turn] of stones) if (Math.abs(x) < side) solid(new Box(new Vec3(w * 0.4, h * 0.4, d * 0.4)), x, beachHeight(x, z) + h * 0.25, z).quaternion.setFromEuler(0, turn, 0);
@@ -65,7 +70,7 @@ export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump }) {
     world.addBody(hand);
 
     blocks = stage.blocks.map((b, i) => {
-      const body = new Body({ mass: i === BLOCKS - 1 ? 1.7 : 1, material: toy, shape: new Box(new Vec3(...HALF(i))), linearDamping: 0.03, angularDamping: 0.08, sleepSpeedLimit: 0.12, sleepTimeLimit: 0.6 });
+      const body = new Body({ mass: i === BLOCKS - 1 ? 1.7 : 1, material: toy, shape: new Box(new Vec3(...HALF(i))), linearDamping: 0.03, angularDamping: 0.08, sleepSpeedLimit: 0.25, sleepTimeLimit: 0.6 }); // below that limit is only the solver's trembling, which would walk a tower apart
       body.position.copy(b.pos);
       body.quaternion.copy(b.quat);
       body.previousPosition.copy(b.pos);
@@ -79,6 +84,7 @@ export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump }) {
       return body;
     });
     crashed = false;
+    worn = 0;
     accumulator = 0;
   }
 
@@ -136,24 +142,33 @@ export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump }) {
     const joint = new PointToPointConstraint(block, new Vec3(), hand, new Vec3(), 90);
     world.addConstraint(joint);
     block.angularDamping = 0.99;
-    camera.getWorldDirection(w);
-    w.y = 0;
     grip = {
-      block, joint, index: hit.index, z: stage.layout.gate.z,
-      plane: new Plane3().setFromNormalAndCoplanarPoint(w.normalize(), hit.at),
-      offset: new Vector3().copy(block.position).sub(hit.at),
+      block, joint, index: hit.index, depth: block.position.z,
+      at: new Vector2(x, y), offset: new Vector3().copy(block.position).sub(hit.at),
       target: new Vector3().copy(block.position),
     };
     return true;
   }
 
-  function drag(x, y) {
-    if (!grip) return;
-    ray.setFromCamera(ndc.set(x, y), camera);
-    if (ray.ray.intersectPlane(grip.plane, v)) {
-      grip.target.copy(v).add(grip.offset);
-      grip.target.y = Math.max(HALF(grip.index)[1] + 0.01, grip.target.y);
-    }
+  function drag(x, y) { grip?.at.set(x, y); }
+
+  /**
+   * Where the hand is going: on the line of sight under the pointer, low down at the depth where the
+   * block was picked up, higher up in the plane of the gate, so that restacking is easy. Over Woulder
+   * it comes forward and stays above the middle of that head, or the block would fall behind it.
+   */
+  function reach({ layout: { name, gate, woulder } }) {
+    const { offset, depth, target } = grip, half = HALF(grip.index)[1];
+    const near = name === 'tall' ? 0.85 : 1.5; // upright, the gate stands close to Woulder
+    const { origin, direction } = ray.ray;
+    ray.setFromCamera(grip.at, camera);
+    const at = (z) => target.copy(direction).multiplyScalar((z - offset.z - origin.z) / direction.z).add(origin).add(offset);
+    const beside = Math.abs(at(woulder.z).x - woulder.x);
+    const lifted = smooth(0.6, 1.3, at(gate.z).y);
+    const over = 1 - smooth(0.55 * near, 0.8 * near, beside);
+    at(mix(mix(depth, gate.z, lifted), woulder.z, over));
+    target.x = mix(target.x, woulder.x, 0.75 * over);
+    target.y = Math.max(half + 0.01, (HEAD + half + 0.04) * (1 - smooth(0.7 * near, near, beside)), target.y);
   }
 
   function release() {
@@ -202,11 +217,8 @@ export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump }) {
       if (mode === 'story') return;
       if (mode === 'play') {
         if (grip) {
-          // Ease towards the pointer, and back into the plane of the gate so restacking is easy.
-          const k = 1 - Math.exp(-dt * 16), lifted = smooth(0.6, 1.3, grip.target.y);
-          hand.position.x += (grip.target.x - hand.position.x) * k;
-          hand.position.y += (grip.target.y - hand.position.y) * k;
-          hand.position.z += (grip.target.z + (grip.z - grip.target.z) * lifted - hand.position.z) * k;
+          reach(stage);
+          hand.position.lerp(grip.target, 1 - Math.exp(-dt * 16), hand.position);
           grip.block.wakeUp();
         }
         accumulator = Math.min(accumulator + dt, 0.05);
@@ -241,6 +253,17 @@ export function createPlay({ camera, toWoulder, onKnock, onCrash, onBump }) {
         });
         if (done) { mode = 'story'; home = null; }
       }
+      // Whatever lies on Woulder's head goes along with it, see there.
+      const { x, z } = stage.layout.woulder, before = worn;
+      let hat = false;
+      stage.blocks.forEach((b, i) => {
+        const { position: at, velocity } = blocks[i];
+        const lies = mode === 'play' && i !== grip?.index && at.y > HEAD + 0.2 && Math.abs(at.x - x) < 0.8 && Math.abs(at.z - z) < 0.7 && velocity.length() < 0.4;
+        hat ||= lies;
+        b.worn = mode === 'story' ? 0 : clamp(b.worn + (lies ? 4 : -6) * dt, 0, 1);
+      });
+      worn = hat ? worn + dt : 0;
+      if (before < 0.4 && worn >= 0.4) onHat();
       stage.play = 1;
     },
   };

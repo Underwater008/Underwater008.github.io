@@ -13,6 +13,8 @@ const tongue = (text) => (isChinese(text) ? 'zh' : 'en');
 
 /** "a *name* here" → [{ text, name }] */
 const segments = (line) => line.split('*').map((text, i) => ({ text, name: i % 2 === 1 })).filter((s) => s.text);
+/** Keeps a short last word from standing alone in a row. (With text-wrap: pretty the rows would change while typing.) */
+const together = (line) => line.replace(/ (\S{1,9})$/, '\u00a0$1');
 
 // Addresses Woulder may mention, and where they lead. Anything else stays plain text.
 const HOST = 'underwater008.github.io';
@@ -79,7 +81,7 @@ function createTyper({ onLetter, instant }) {
       this.stop();
       return new Promise((done) => {
         run = { target, shown: 0, wait: 0, speed, open, done };
-        build(line);
+        build(open ? line : together(line));
         if (instant && !open) run.shown = run.length;
         paint();
       });
@@ -277,7 +279,11 @@ export function createDialogue({ url, reduced, onNext, onShow, onChat, onLetter 
   }
 
   // ---- events
-  form.addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    ask(input.value);
+    if (box.classList.contains('tight')) stay(); // the answer needs the room of the keyboard
+  });
   input.addEventListener('focus', openChat);
   // Safari scrolls the whole page to a field it puts the keyboard under. The box moves up by itself, so ask it not to.
   let finger = null;

@@ -232,6 +232,7 @@ void main() {
     float veil = (fold * fold * fold * 0.75 + 0.25 * smoothstep(0.35, 0.7, sway + 0.47)) * (0.45 + fbm(vec2(u * 5.0, drift * 1.5)));
     veil *= exp(-u * u * 1.7) * smoothstep(0.0, 0.45, rise) * (1.0 - smoothstep(0.5, 0.85, p.y));
     veil *= 0.24 * smoothstep(0.0, 0.5, uOn) * (1.0 - a);
+    veil *= 1.0 - smoothstep(0.5, 0.69, abs(vUv.x - 0.5)); // gone before the card ends
     // lit by the flames below, the smouldering edge, and the sky
     float lit = uFire * (exp(-max(vWorld.y - 0.8, 0.0) * 1.7) + 0.32 * exp(-abs(p.y + 0.5) * 4.5) + 0.05);
     c += (uMid * 1.5 + uHorizon * 0.5 + vec3(0.42, 0.17, 0.065) * lit + vec3(0.040, 0.022, 0.013) * uFire) * veil;

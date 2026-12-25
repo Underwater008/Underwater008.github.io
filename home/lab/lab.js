@@ -37,7 +37,7 @@ const quality = { tier: 2, dpr: 2, msaa: 4, shadows: true, ...JSON.parse(q.get('
 const createPost = q.has('post') ? (await files[`../world/${q.get('post')}.js`]()).create : undefined;
 const world = createWorld({ canvas, modules, quality, createPost });
 world.parts.blockout?.replace(names);
-const layout = createLayout(q.get('tall') ? Math.min(0.99, innerWidth / innerHeight) : Math.max(1, innerWidth / innerHeight));
+const layout = createLayout(q.get('tall') ? Math.min(0.99, innerWidth / innerHeight) : Math.max(1.1, innerWidth / innerHeight));
 world.env.setSunHeading(layout.sunHeading);
 world.layout = layout;
 const stage = createStage();

@@ -336,7 +336,9 @@ vec3 writing(vec3 photo, vec2 uv) {
   vec3 black = mix(haze * .16, photo * .37, type.a * .7) + vec3(.012, .018, .022);
   vec3 white = mix(mix(vec3(1., .98, .93), haze, .25), photo, .45);
   vec3 page = mix(mix(black, white, day), colour, ink(glyph, pixel - cell * uCell, weight) * min(.5 + .5 * weight, 1.));
-  page = mix(page, photo, (1. - smoothstep(.05, .085, far)) * .85 * clamp(age, 0., 1.)); // Woulder's face stays a picture
+  // Woulder's face stays a picture. By the pixel, or it would break up into the cells of the letters.
+  float face = length((vec2(uv.x, 1. - uv.y) - uWoulder) * vec2(uSize.x / uSize.y, 1.));
+  page = mix(page, photo, (1. - smoothstep(.05, .085, face)) * .85 * clamp(age, 0., 1.));
   if (uFront > .999 + SETTLE) return page;
 
   // The photograph flares up as the ring reaches it, and goes out behind it.
@@ -439,7 +441,7 @@ function createWriting({ renderer, camera, env, load }, pass, film, bloom, print
       u.uFront.value = stage.text * (1 + SETTLE);
       u.uThink.value = stage.think;
       u.uTalk.value = stage.talk;
-      v.copy(stage.layout.woulder).setY(1).project(camera);
+      v.copy(stage.layout.woulder).setY(0.88).project(camera);
       u.uWoulder.value.set(0.5 + v.x / 2, 0.5 - v.y / 2);
       write.render(null);
     },

@@ -335,6 +335,7 @@ export function create({ env, look, load, quality }) {
     blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, premultipliedAlpha: true,
   }));
   glass.castShadow = true; // like the resin blocks above it, or the gate's shadow would have a gap
+  glass.renderOrder = 2; // in front of the picture in the smoke, like them
   const cube = new Group(), object = new Group();
   cube.add(water, glass);
   object.add(cube);
