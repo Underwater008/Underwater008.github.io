@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zhixuan Xiao</title>
+<meta name="description" content="Zhixuan Xiao, game director, programmer and artist.">
+<meta name="theme-color" content="#1019ca">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231019ca' d='M0 0h16v16H0z'/%3E%3Cpath fill='%23fff' d='M3 11a5.2 5.2 0 1 1 10 0z'/%3E%3C/svg%3E">
+<link rel="preload" href="./chivo-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css?2">
+</head>
+<body>
+<canvas id="sea" role="img" aria-label="A sea made of letters, with a white sun on the horizon"></canvas>
+<main>
+  <header>
+    <h1>Zhixuan Xiao</h1>
+    <p>Game director, programmer and artist</p>
+  </header>
+  <p id="answer" aria-live="polite"></p>
+  <form>
+    <span aria-hidden="true">~</span>
+    <div>
+      <p id="line" aria-hidden="true"><i id="before"></i><b id="cursor"></b><i id="after"></i><i id="hint"></i></p>
+      <textarea id="field" rows="1" maxlength="240" aria-label="Ask about Xiao, or type help" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="send"></textarea>
+    </div>
+  </form>
+  <p id="news" role="status"></p>
+</main>
+<a href="#works">Works</a>
+<script type="module" src="./main.js?2"></script>
+</body>
+</html>

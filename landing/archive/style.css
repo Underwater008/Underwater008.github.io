@@ -1,0 +1,134 @@
+@font-face {
+  font-family: 'Hanken Grotesk';
+  src: url('hanken-grotesk.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+:root {
+  --margin: clamp(22px, 4.6vw, 66px);
+  --ink: #0b0c0e;
+  --second: #595d63;
+  --line: #868a90;
+  --keyboard: 0px;
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  position: fixed;
+  inset: 0;
+  background: #f3f4f5;
+  color: var(--ink);
+  font: 400 19px/1.42 'Hanken Grotesk', 'Helvetica Neue', Arial, sans-serif;
+  letter-spacing: -.004em;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+#room {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  transition: opacity .3s;
+}
+
+/* The type stands on one edge, in the gap the windows leave. */
+#type {
+  position: absolute;
+  left: var(--margin);
+  bottom: calc(var(--margin) + var(--keyboard));
+  width: min(29rem, 100% - 2 * var(--margin));
+  height: 21.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  pointer-events: none;
+  transition: opacity .28s, color .4s;
+}
+
+h1 {
+  font-size: clamp(44px, 4.7vw, 74px);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -.034em;
+  margin-left: -.045em;
+  white-space: nowrap;
+}
+
+.trade { margin-top: .72rem; color: var(--second); }
+
+form { position: relative; width: 100%; margin-top: 1.9rem; }
+
+#field {
+  display: block;
+  width: 100%;
+  padding: .3rem 0;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: /* a quiet line as long as the one above; with the caret in it, a full one */
+    linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat,
+    linear-gradient(var(--line), var(--line)) 0 100% / 16.9em 1px no-repeat;
+  color: inherit;
+  caret-color: currentColor;
+  font: inherit;
+  letter-spacing: inherit;
+  pointer-events: auto;
+  transition: background-size .7s cubic-bezier(.2, .8, .2, 1);
+}
+#field:focus { background-size: 100% 1px, 16.9em 1px; }
+#field::placeholder { color: var(--second); opacity: 1; }
+
+/* A caret that waits before anybody has clicked. */
+.caret { position: absolute; left: -5px; top: .48rem; width: 2px; height: 1.15em; background: currentColor; animation: wait 1.15s steps(1) infinite; display: none; }
+form:not(:focus-within):has(#field:placeholder-shown) .caret { display: block; }
+@keyframes wait { 55% { opacity: 0; } }
+
+#answer { margin-top: .65rem; text-wrap: pretty; }
+#answer span { animation: said .5s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes said { from { opacity: 0; } }
+
+.works {
+  margin-top: auto;
+  color: inherit;
+  text-decoration: underline transparent 1px;
+  text-underline-offset: .28em;
+  pointer-events: auto;
+  position: relative;
+  transition: text-decoration-color .25s;
+}
+.works::before { content: ''; position: absolute; inset: -11px -14px; } /* room for a finger */
+.works:hover, .works:focus-visible { text-decoration-color: currentColor; }
+.works:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+
+/* Inside a world. */
+.within { --second: currentColor; --line: currentColor; }
+.light { color: #fff; }
+.between #type { opacity: 0; }
+
+@media (min-width: 701px) and (min-aspect-ratio: 9/10) {
+  #type { width: min(29rem, max(20rem, 38vw)); }
+}
+
+@media (max-width: 700px) {
+  body { font-size: 18px; }
+  #type { height: 18.5rem; }
+  form { margin-top: 1.4rem; }
+}
+
+@media (max-height: 640px) and (min-width: 701px) {
+  h1 { font-size: 50px; }
+  #type { height: 18.6rem; bottom: calc(36px + var(--keyboard)); }
+  form { margin-top: 1.3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret, #answer span { animation: none; }
+  .leap #room { opacity: 0; }
+}

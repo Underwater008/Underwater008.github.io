@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Six landing pages</title>
+<meta name="claude:search" content="Six different landing pages for one personal website, side by side, so that its owner can choose a direction. Open one and it runs live: a sea made of letters, a cave wall of painted hands, a name built from toy bricks, an archive of floating windows, a flower among stars, and a wide wet valley with one far fire. Each has a small chat field with sample answers.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+@font-face { font-family: Hanken; src: url(pick/type.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root { color-scheme: light dark; --ground: light-dark(#fff, #121212); --ink: light-dark(#111, #f4f4f4); --soft: light-dark(#595959, #a9a9a9); --line: light-dark(#d9d9d9, #333); }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.4 Hanken, system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+#all { max-width: 1680px; margin: auto; padding: 28px 28px 40px; }
+#all h1 { margin: 0; font-size: 32px; line-height: 1.05; letter-spacing: -.02em; font-weight: 600; }
+#all > p { margin: 8px 0 24px; color: var(--soft); }
+#all div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; }
+#all a { display: block; }
+#all img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; box-shadow: 0 0 0 1px var(--line); transition: transform .25s ease-out; }
+#all a:hover img { transform: scale(1.015); }
+#all b { display: block; margin-top: 12px; font-size: 18px; line-height: 1.25; font-weight: 600; }
+#all span { display: block; margin-top: 2px; color: var(--soft); }
+
+#live { display: grid; grid-template-rows: 44px 1fr; height: 100vh; height: 100dvh; }
+nav { display: flex; align-items: stretch; gap: 20px; padding: 0 20px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+nav a { display: grid; align-items: center; color: var(--soft); }
+nav a:hover { color: var(--ink); }
+nav a[aria-current] { color: var(--ink); box-shadow: inset 0 -2px var(--ink); }
+nav p { margin: 0 0 0 auto; align-self: center; color: var(--soft); }
+iframe { display: block; width: 100%; height: 100%; border: 0; }
+[hidden] { display: none !important; }
+
+@media (max-width: 1000px) { nav p { display: none; } #all div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  #all { padding: 20px 16px 32px; }
+  #all h1 { font-size: 28px; }
+  #all div { gap: 24px 12px; }
+  #all img { aspect-ratio: 390 / 844; }
+  #all b { font-size: 16px; }
+  #all span { font-size: 14px; }
+  nav { gap: 0; padding: 0 10px; justify-content: space-between; font-size: 15px; }
+  nav a { padding: 0 5px; }
+}
+@media (prefers-reduced-motion: reduce) { #all img { transition: none; } }
+</style>
+</head>
+<body>
+<main id="all">
+  <h1>Six landing pages</h1>
+  <p>Open one and play with it. The chat answers are samples for now.</p>
+  <div></div>
+</main>
+<section id="live" hidden><nav aria-label="Landing pages"></nav></section>
+<script>
+{
+  // folder, short name, name, what to try with a mouse, and with a finger where that differs
+  const pages = [
+    ['sea', 'Sea', 'Sea of letters', 'Type anything and it falls into the water. Then try the word storm.'],
+    ['hands', 'Hands', 'Wall of hands', 'Your cursor is the torch. Click the wall to leave your hand.', 'Your finger is the torch. Tap the wall to leave your hand.'],
+    ['bricks', 'Bricks', 'Toy bricks', 'Pick up any brick and build. What you type lands as letter bricks.'],
+    ['archive', 'Archive', 'Archive of small worlds', 'Scroll to travel. Click a window to fly in, Escape to come back.', 'Swipe to travel. Tap a window to fly in, tap again to come back.'],
+    ['bloom', 'Flower', 'Every star is a flower', 'Scroll to dive in. Each sentence you type grows its own flower.', 'Swipe to dive in. Each sentence you type grows its own flower.'],
+    ['land', 'Light', 'One light, far away', 'Click to send out a scan. Ask something and the fire answers.', 'Tap to send out a scan. Ask something and the fire answers.'],
+  ].map(([id, short, name, mouse, finger]) => [id, short, name, matchMedia('(hover: none)').matches && finger || mouse]);
+  const all = document.querySelector('#all'), live = document.querySelector('#live'), nav = document.querySelector('nav');
+  all.querySelector('div').innerHTML = pages.map(([id, , name, hint]) => `<a href="#${id}"><picture><source media="(max-width: 600px)" srcset="pick/${id}-phone.webp"><img src="pick/${id}.webp" alt="" width="1440" height="900"></picture><b>${name}</b><span>${hint}</span></a>`).join('');
+  nav.innerHTML = `<a href="#all">All</a>${pages.map(([id, short]) => `<a href="#${id}">${short}</a>`).join('')}<p></p>`;
+
+  const show = () => {
+    const id = location.hash.slice(1), page = pages.find((p) => p[0] === id);
+    live.querySelector('iframe')?.remove(); // a new frame each time: only one page runs, and Back works
+    all.hidden = !!page;
+    live.hidden = !page;
+    if (!page) return;
+    for (const a of nav.querySelectorAll('a')) a.hash === `#${id}` ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
+    nav.querySelector('p').textContent = page[3];
+    const frame = document.createElement('iframe');
+    frame.title = page[2];
+    frame.allow = 'autoplay; fullscreen';
+    frame.src = `${id}/index.html`;
+    frame.onload = () => { if (navigator.userActivation?.isActive !== false) frame.contentWindow?.focus(); }; // so that typing goes to the page at once
+    live.append(frame);
+  };
+  addEventListener('hashchange', show);
+  show();
+}
+</script>
+</body>
+</html>
