@@ -56,7 +56,7 @@ function picturebook() {
   dialogue.closeChat();
   film = null;
   root.className = '';
-  for (const element of document.querySelectorAll('.corner, .hint, .stack')) element.remove();
+  for (const element of document.querySelectorAll('.corner, .hint, .stack, video')) element.remove();
   dialogue.element.classList.add('aside');
   const meet = () => { // not on the first picture: Woulder is in it
     if (scrollY < innerHeight * 0.4) return;

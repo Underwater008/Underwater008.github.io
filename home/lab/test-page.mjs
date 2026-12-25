@@ -320,6 +320,24 @@ const tests = {
     check('no errors', errors.length === 0, errors[0] ?? '');
     await done();
   },
+  async clips() {
+    const { page, errors, done } = await open();
+    const plays = (id, from) => until(page, ([name, t]) => { const v = document.querySelector('video'); return v?.src.includes(name) && v.currentTime > t; }, [id, from]);
+    await go(page, 3);
+    check('the clip in the smoke plays', await plays('uncredited', 3.2));
+    check('in the page and in view, or Safari would hold it back and show black', await page.evaluate(() => {
+      const v = document.querySelector('video'), style = getComputedStyle(v), r = v.getBoundingClientRect();
+      return style.display !== 'none' && style.visibility === 'visible' && r.width > 0 && r.height > 0 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight;
+    }));
+    await go(page, 4);
+    check('the next work has its own', await plays('junk', 1.2));
+    await go(page, 0);
+    check('none while no work is shown', await until(page, () => { const v = document.querySelector('video'); return v.paused && !v.getAttribute('src'); }));
+    await page.evaluate(() => { history.replaceState({ lost: true }, ''); document.querySelector('#world').getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
+    check('and none is left when the film ends', await until(page, () => !document.documentElement.classList.contains('live') && !document.querySelector('video')));
+    check('no errors', errors.length === 0, errors[0] ?? '');
+    await done();
+  },
   async lostGraphics() {
     const { page, done } = await open();
     const lose = () => page.evaluate(() => { const c = document.querySelector('#world'); c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });

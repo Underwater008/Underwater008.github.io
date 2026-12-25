@@ -50,24 +50,34 @@ function createFootage(load, renderer, quality) {
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData;
   let video = null, texture = null;
   let playing = -1; // which work the video element holds
-  let moving = false; // it has really delivered a picture
+  let first = null; // the time of its first picture
+  let moving = false; // it has gone on from there
   let stay = 0; // seconds the visitor has been looking at this work
   let seen = -1;
-  const arrived = () => { moving = playing >= 0; };
+
+  /** A picture has come. A browser that holds the clip back still sends one, and it is black: wait for the next. */
+  function arrived() {
+    if (playing < 0) return;
+    first ??= video.currentTime;
+    moving ||= video.currentTime !== first;
+  }
 
   function play(i) {
     if (!video) {
       video = Object.assign(document.createElement('video'), { muted: true, loop: true, playsInline: true, preload: 'none' });
-      video.setAttribute('muted', '');
-      video.setAttribute('playsinline', '');
-      if (!video.requestVideoFrameCallback) video.addEventListener('timeupdate', arrived);
+      for (const [name, value] of [['muted', ''], ['playsinline', ''], ['aria-hidden', 'true']]) video.setAttribute(name, value);
+      // Safari plays only what is in the page and in view: one clear pixel in the corner will do
+      video.style.cssText = 'position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none';
+      document.body.append(video);
+      if (video.requestVideoFrameCallback) (function next() { video.requestVideoFrameCallback(() => { arrived(); next(); }); })();
+      else video.addEventListener('timeupdate', arrived);
       texture = new VideoTexture(video);
     }
     const { id } = works[i];
     playing = i;
+    first = null;
     moving = false;
     video.src = `/home/clips/${id}${quality.tier < 2 ? '-small' : ''}.mp4#t=${CLIPS[id]?.still ?? 0}`;
-    video.requestVideoFrameCallback?.(arrived);
     video.play().catch(() => {}); // refused or unsupported: the poster stays
   }
 

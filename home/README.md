@@ -50,7 +50,7 @@ where everything is, with one staging for wide screens and one for tall ones.
 
 Without scripts, without a graphics card, in a very small window or after two crashes of the graphics
 driver, visitors get the same page as a picture book, with the chat. `?book` at the end of the address
-opens it anywhere, `?film` insists on the film.
+opens it anywhere, `?film` insists on the film. On paper it is always the picture book, in ink.
 
 ## Turn on the live chat
 
