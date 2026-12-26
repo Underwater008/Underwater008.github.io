@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Six landing pages</title>
-<meta name="claude:search" content="Six different landing pages for one personal website, side by side, so that its owner can choose a direction. Open one and it runs live: a sea made of letters, a cave wall of painted hands, a name built from toy bricks, an archive of floating windows, a flower among stars, and a wide wet valley with one far fire. Each has a small chat field with sample answers.">
+<title>Four landing pages</title>
+<meta name="claude:search" content="Four landing pages for one personal website, side by side, so that its owner can choose a direction. Open one and it runs live: a host made of toy blocks that lives on a small planet one can walk on, a wide wet valley where a scan shows the works and one walks to them, a flower that shows the code it grows from, and a sea made of letters. Each has a small chat field with sample answers.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <style>
@@ -17,10 +17,10 @@ body { margin: 0; background: var(--ground); color: var(--ink); font: 16px/1.4 H
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
-#all { max-width: 1680px; margin: auto; padding: 28px 28px 40px; }
+#all { max-width: 1400px; margin: auto; padding: 28px 28px 40px; }
 #all h1 { margin: 0; font-size: 32px; line-height: 1.05; letter-spacing: -.02em; font-weight: 600; }
 #all > p { margin: 8px 0 24px; color: var(--soft); }
-#all div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; }
+#all div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; }
 #all a { display: block; }
 #all img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; box-shadow: 0 0 0 1px var(--line); transition: transform .25s ease-out; }
 #all a:hover img { transform: scale(1.015); }
@@ -36,7 +36,7 @@ nav p { margin: 0 0 0 auto; align-self: center; color: var(--soft); }
 iframe { display: block; width: 100%; height: 100%; border: 0; }
 [hidden] { display: none !important; }
 
-@media (max-width: 1000px) { nav p { display: none; } #all div { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1000px) { nav p { display: none; } }
 @media (max-width: 600px) {
   #all { padding: 20px 16px 32px; }
   #all h1 { font-size: 28px; }
@@ -52,7 +52,7 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
 </head>
 <body>
 <main id="all">
-  <h1>Six landing pages</h1>
+  <h1>Four landing pages</h1>
   <p>Open one and play with it. The chat answers are samples for now.</p>
   <div></div>
 </main>
@@ -61,12 +61,10 @@ iframe { display: block; width: 100%; height: 100%; border: 0; }
 {
   // folder, short name, name, what to try with a mouse, and with a finger where that differs
   const pages = [
-    ['sea', 'Sea', 'Sea of letters', 'Type anything and it falls into the water. Then try the word storm.'],
-    ['hands', 'Hands', 'Wall of hands', 'Your cursor is the torch. Click the wall to leave your hand.', 'Your finger is the torch. Tap the wall to leave your hand.'],
-    ['bricks', 'Bricks', 'Toy bricks', 'Pick up any brick and build. What you type lands as letter bricks.'],
-    ['archive', 'Archive', 'Archive of small worlds', 'Scroll to travel. Click a window to fly in, Escape to come back.', 'Swipe to travel. Tap a window to fly in, tap again to come back.'],
-    ['bloom', 'Flower', 'Every star is a flower', 'Scroll to dive in. Each sentence you type grows its own flower.', 'Swipe to dive in. Each sentence you type grows its own flower.'],
-    ['land', 'Light', 'One light, far away', 'Click to send out a scan. Ask something and the fire answers.', 'Tap to send out a scan. Ask something and the fire answers.'],
+    ['oaix', 'OAIX', 'OAIX', 'Throw the blocks, then scroll: they become letters, then a planet you can walk on.', 'Throw the blocks, then swipe: they become letters, then a planet you can walk on.'],
+    ['valley', 'Light', 'The light far away', 'Click to scan the land, then walk to a work: W A S D, or click its title.', 'Tap to scan the land, then tap a title to walk there.'],
+    ['flower', 'Flower', 'Every star is a flower', 'Watch its real code run. Turn the underlined numbers, or scroll to dive in.', 'Watch its real code run. Drag the underlined numbers, or swipe to dive in.'],
+    ['sea', 'Sea', 'Sea of letters', 'Type and it falls into the water. Scroll to turn the hours, or type storm.', 'Type and it falls into the water. Swipe to turn the hours, or type storm.'],
   ].map(([id, short, name, mouse, finger]) => [id, short, name, matchMedia('(hover: none)').matches && finger || mouse]);
   const all = document.querySelector('#all'), live = document.querySelector('#live'), nav = document.querySelector('nav');
   all.querySelector('div').innerHTML = pages.map(([id, , name, hint]) => `<a href="#${id}"><picture><source media="(max-width: 600px)" srcset="pick/${id}-phone.webp"><img src="pick/${id}.webp" alt="" width="1440" height="900"></picture><b>${name}</b><span>${hint}</span></a>`).join('');

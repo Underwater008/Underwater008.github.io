@@ -1,6 +1,6 @@
 // The type case: every character the sea needs, as distance fields, so that one drawing serves
 // for six pixels and for a hundred. Each is cut twice, light and black, side by side: between
-// the two the shader can set any weight, and between two characters it can melt one into the other.
+// the two the shader can set any weight.
 
 const CELL = 128, ACROSS = 16, DOWN = 8, EM = 100, REACH = 14; // pixels
 const LIGHT = 300, BLACK = 900, CASE = ACROSS * DOWN / 2;
@@ -71,6 +71,12 @@ export function createAtlas(gl, family) {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, column * CELL, row * CELL, CELL, CELL, gl.RED, gl.UNSIGNED_BYTE, field);
   }
 
+  function cast(char, cell) {
+    const column = (cell * 2) % ACROSS, row = Math.floor(cell * 2 / ACROSS);
+    cut(char, LIGHT, column, row);
+    cut(char, BLACK, column + 1, row);
+  }
+
   /** The cell of a character. New ones are cut on the spot; when the case is full, the oldest go. */
   function find(char, mips = true) {
     let cell = cells.get(char);
@@ -79,20 +85,23 @@ export function createAtlas(gl, family) {
     next++;
     for (const [old, at] of cells) if (at === cell) cells.delete(old);
     cells.set(char, cell);
-    const column = (cell * 2) % ACROSS, row = Math.floor(cell * 2 / ACROSS);
-    cut(char, LIGHT, column, row);
-    cut(char, BLACK, column + 1, row);
+    cast(char, cell);
     if (mips) gl.generateMipmap(gl.TEXTURE_2D);
     return cell;
   }
+  /** Every character once more: the font has come late. */
+  function recast() {
+    for (const [char, cell] of cells) cast(char, cell);
+    gl.generateMipmap(gl.TEXTURE_2D);
+  }
   for (const char of STILL) find(char, false);
   gl.generateMipmap(gl.TEXTURE_2D);
-  return { texture, find };
+  return { texture, find, recast };
 }
 
 /** For the shaders: where a corner (-1..1) lies in a cell, and the field there at a weight (0..1). */
 export const atlasGLSL = `
-const float CELL_EM = ${(CELL / EM).toFixed(4)}, FIELD_PER_EM = ${(EM / (2 * REACH)).toFixed(4)};
+const float CELL_EM = ${(CELL / EM).toFixed(4)};
 vec2 inCell(vec2 corner, float cell) {
   vec2 at = vec2(mod(cell * 2.0, ${ACROSS}.0), floor(cell * 2.0 / ${ACROSS}.0));
   return (at + 0.5 + corner * vec2(0.496, -0.496)) / vec2(${ACROSS}.0, ${DOWN}.0);

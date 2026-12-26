@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zhixuan Xiao</title>
+<meta name="description" content="Zhixuan Xiao, game director, programmer and artist.">
+<meta name="theme-color" content="#0c0e0f">
+<link rel="icon" href="data:,">
+<link rel="preload" href="./hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="land" role="img" aria-label="A wide, wet valley of black rock and moss under a white sky. On a ledge stands a person with a load of wood on the back; far away on the plain burns one small fire."></canvas>
+<main>
+  <header id="name">
+    <h1>Zhixuan Xiao</h1>
+    <p>Game director, programmer and&nbsp;artist</p>
+  </header>
+  <nav id="marks" aria-label="Places in the valley"></nav>
+  <section id="place" aria-live="polite" hidden>
+    <h2></h2>
+    <p class="when"></p>
+    <p class="line"></p>
+    <p class="acts"><a target="_blank" rel="noopener"></a><button type="button"></button></p>
+  </section>
+  <p id="answer" aria-hidden="true"></p>
+  <p id="spoken" class="unseen" aria-live="polite"></p>
+  <form id="ask" autocomplete="off">
+    <label class="unseen" for="question">Ask OAIX anything about Xiao</label>
+    <input id="question" name="question" type="text" placeholder="Ask OAIX anything" maxlength="240" enterkeyhint="send" autocapitalize="sentences" spellcheck="false">
+  </form>
+  <div id="corner">
+    <button id="sound" type="button" aria-pressed="false">Sound</button>
+    <button id="works" type="button" aria-haspopup="dialog">Works</button>
+  </div>
+</main>
+<dialog id="list" aria-label="Works"></dialog>
+<script type="module" src="main.js"></script>
+</body>
+</html>
