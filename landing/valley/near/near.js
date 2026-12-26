@@ -12,10 +12,15 @@ import { createMesh } from './mesh.js';
 import { createStones } from './stones.js';
 import { createWay } from './way.js';
 
-// The whole way in one picture: on a lying window over the right shoulder of the ledge, on an upright one from right behind it. All seven places
-// stand free, the person too, and the far fire.
-const WIDE = { at: [80, 215, 40], turn: 22, tilt: -19.5, fov: 50 }, TALL = { at: [0, 215, 20], turn: 7, tilt: -27, fov: 70 };
-export function overlook(aspect) { const t = ss(.6, 1.5, aspect), b = 4 * t * (1 - t), m = (a, c) => a + (c - a) * t; return { position: new Vector3(...TALL.at.map((a, i) => m(a, WIDE.at[i]) + (i === 2 ? 25 * b : 0))), turn: m(TALL.turn, WIDE.turn), tilt: m(TALL.tilt, WIDE.tilt) - 3 * b, fov: m(TALL.fov, WIDE.fov) + 8 * b }; } // b: a square one needs a step back
+// The whole way in one picture. At the beginning the eye comes to the person's side: they stand dark before the river, beyond them the way down with
+// all its places and the far fire. From farther along it is seen from above. Each time for a lying window and for an upright one.
+const BESIDE = { lying: { at: [-6.5, 129.8, -35.4], turn: -4, tilt: -7, fov: 52 }, upright: { at: [-5, 130.5, -35], turn: 0, tilt: -9, fov: 72 }, play: .35 };
+const ABOVE = { lying: { at: [80, 215, 40], turn: 22, tilt: -19.5, fov: 50 }, upright: { at: [0, 215, 20], turn: 7, tilt: -27, fov: 70 }, play: 1 };
+/** aspect: width / height; who: where the person stands. play: how much the eye may move there. */
+export function overlook(aspect, who = null) {
+  const beside = !who || Math.hypot(who.x + 2.75, who.z + 45) < 22, { lying, upright, play } = beside ? BESIDE : ABOVE, t = ss(.6, 1.5, aspect), b = beside ? 0 : 4 * t * (1 - t), m = (a, c) => a + (c - a) * t; // b: from above a square window needs a step back
+  return { position: new Vector3(...upright.at.map((a, i) => m(a, lying.at[i]) + (i === 2 ? 25 * b : 0))), turn: m(upright.turn, lying.turn), tilt: m(upright.tilt, lying.tilt) - 3 * b, fov: m(upright.fov, lying.fov) + 8 * b, play, beside };
+}
 
 export async function createNear(renderer, far) {
   const [h, masks, light, way] = await Promise.all([loadHeights(new URL('./heights.bin', import.meta.url)), loadPlanes(new URL('./masks.bin', import.meta.url)), loadPlanes(new URL('./light.bin', import.meta.url)), fetch(new URL('./way.json', import.meta.url)).then((r) => r.json())]);

@@ -5,6 +5,8 @@ export const ease = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); ret
 export const share = (rate, dt) => 1 - Math.exp(-rate * dt);
 export const wrap = (a) => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
 export const DEG = Math.PI / 180;
+/** From x with speed v to rest at 0 in D seconds, without a jolt at either end. */
+export const settle = (x, v, t, D) => { if (t >= D) return 0; const s = t / D, w = v * D, s3 = s * s * s; return x + w * s + s3 * (-(20 * x + 12 * w) + s * ((30 * x + 16 * w) - s * (12 * x + 6 * w))) / 2; };
 
 /** Weight on a spring: hz its own rhythm, damping below 1 swings on. */
 export class Spring {

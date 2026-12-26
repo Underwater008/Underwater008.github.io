@@ -101,7 +101,7 @@ vec3 sandAt(vec3 world, vec3 eye, float d, Gravel g) {
   wet = max(wet, near * dry * .75);
   vec3 c = mix(vec3(.030, .031, .033), vec3(.062, .062, .060), clamp(bar + (heap * .42 + run * .5 + fine * .8 - .10) * near, 0., 1.) * (1. - wet));
   c *= 1. + near * (heap * .22 + run * .3 + fine * .8 - dry * .28 + mark * .5 - .04);
-  float side = smoothstep(330., 760., abs(q.x) + 120. * n1 + 50. * n2), green = side * smoothstep(-.25, .25, n1 * .5 + n2 * .6 + .5 * n3 + (run + fine) * near) * .8;
+  float side = smoothstep(330., 760., abs(q.x) + 120. * n1 + 50. * n2), edge = mix(.25, .5, uAway), green = side * smoothstep(-edge, edge, n1 * .5 + n2 * .6 + .5 * n3 + (run + fine) * near) * .8;
   c = mix(c, mossTone(clamp(.45 + .5 * n2, 0., 1.), 0.), green);
   float stony = mix(.5, 1., smoothstep(-.2, .5, bar * .6 + n3 * .5 + run + .2)), low = smoothstep(90., 12., eye.y) * near; c *= mix(1., g.tone * g.tone * .35 + g.tone * .65, stony);
   vec3 n = normalize(vec3(g.lean.x * stony + (o3.a - .5) * .10 * low, 1., -g.lean.y * stony + (o3.b - .5) * .16 * low));

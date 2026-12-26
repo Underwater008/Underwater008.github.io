@@ -36,11 +36,13 @@ const memory = { read() { try { return JSON.parse(sessionStorage.getItem('valley
 const inLand = () => state !== 'picture';
 const here = () => (walker ? walker.position : START);
 
-/** The signature of the page: a ring runs over the land, and what it reaches answers. */
+/** The signature of the page: a ring runs over the land, and what it reaches answers. The first one leads out of the painting. ids: only these places. */
 function scan(ids = null) {
-  if (shared.uScan.value.some((s) => s.z >= 0 && s.z < .45)) return;
-  if (!calm.matches || !inLand()) ring(here().x, here().z, 1); sound.scan(); time.after(REACH, () => { listening = Math.min(2.2, listening + 1.1); });
-  if (inLand()) marks?.reached(here().x, here().z, ids);
+  if (!shared.uScan.value.some((s) => s.z >= 0 && s.z < .45)) {
+    if (!calm.matches || !inLand()) ring(here().x, here().z, 1); sound.scan(); time.after(REACH, () => { listening = Math.min(2.2, listening + 1.1); });
+    if (inLand()) marks.reached(here().x, here().z, ids);
+  }
+  if (!inLand()) rise(ids);
 }
 
 /** From the painting into the land: the ring takes the painting away, then the eye rises. */
@@ -48,12 +50,16 @@ function rise(ids = null) {
   if (!stage || state !== 'picture') return; wanted = true; if (!ready) return patience();
   state = 'overlook'; words.showName(false); painting.leave(); marks.hush(false); seenLand = true; idle = 0;
   if (calm.matches) shared.uScan.value.forEach((s) => { s.z = -1; }); else if (!shared.uScan.value.some((s) => s.z >= 0 && s.z < .3)) { shared.uScan.value.forEach((s) => { s.z = -1; }); ring(START.x, START.z, 1); }
-  scene.end(); if (calm.matches) return fade(() => { painting.dispose(); look('overlook'); }, () => { scene.after(.7, () => marks.reached(here().x, here().z, ids)); hint(); }); // first the new view is measured, then the titles look for quiet ground in it
+  scene.end(); scene.after(calm.matches ? 1.4 : 5, grant); if (calm.matches) return fade(() => { painting.dispose(); look('overlook'); }, () => { scene.after(.7, () => marks.reached(here().x, here().z, ids)); hint(); }); // first the new view is measured, then the titles look for quiet ground in it
   scene.after(1.15, () => look('overlook'));
-  scene.after(4.2, () => { ring(here().x, here().z, 1); sound.scan(); marks.reached(here().x, here().z, ids); }); // when the eye has nearly come to rest
+  scene.after(3.8, () => { ring(here().x, here().z, 1); sound.scan(); marks.reached(here().x, here().z, ids); }); // when the eye has nearly come to rest
   scene.after(8.5, hint);
 }
 function look(view, options) { rig.to(view, options); }
+/** Where somebody wanted to go when it was not possible yet: now it is. */
+function grant() { if (wish) goTo(wish); }
+/** Whatever would have happened next does not: somebody has decided otherwise. */
+function drop() { scene.end(); wish = goal = null; marks.goal(null); }
 /** Somebody wants to go down, and the land is not there yet. */
 function patience() {
   const say = () => { if (!ready && !words.talking) words.tell(lost ? 'The land did not load. All works are under Works.' : 'The land is still loading.', lost ? 12 : 60); };
@@ -69,10 +75,10 @@ function hint() {
 
 /** The person sets off. */
 function goTo(id) {
-  if (!ready || state === 'picture') { wish = id; if (state === 'picture') { if (!painting?.leaving) scan(); rise([id]); if (ready) scene.after(calm.matches ? 1.2 : 4.6, () => { if (wish) { const it = wish; wish = null; goTo(it); } }); else words.tell('The land is still loading.', 60); } return; }
+  if (state === 'picture') { wish = id; scan([id]); if (!ready && !lost) words.tell('The land is still loading.', 60); return; }
   if (state === 'arrive') { wish = id; return; }
   if (words.here === id) return; if (goal === id) return hurry();
-  scene.end(); leave(); if (words.own) words.hush(); goal = id; state = 'walk'; idle = 0; told = true;
+  drop(); leave(); if (words.own) words.hush(); goal = id; state = 'walk'; idle = 0; told = true;
   if (calm.matches) return fade(() => { place(id); });
   const site = land.sites[id], from = walker.position, way = wayTo(id);
   walker.go(way, () => arrive(id)); marks.goal(id); words.whisper(`On the way to ${id === 'xiao' ? person.short : work(id).title}.`); look('follow'); walker.look(null);
@@ -87,12 +93,12 @@ function hurry() { if (goal && !calm.matches) walker.go(wayTo(goal), ((id) => ()
 function leap(id) {
   const way = wayTo(id), from = walker.position; let i = way.length - 1, left = 0; while (i > 0 && left < 74) { left += Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]); i--; }
   let cut = Math.hypot(way[0][0] - from.x, way[0][1] - from.z); for (let k = 0; k < i; k++) cut += Math.hypot(way[k + 1][0] - way[k][0], way[k + 1][1] - way[k][1]); if (cut < 60) return;
-  fade(() => { walked += cut; const [x, z] = way[i], [nx, nz] = way[i + 1]; walker.place(x, z, Math.atan2(x - nx, z - nz)); walker.go(way.slice(i + 1), () => arrive(id)); look('follow', { cut: true }); });
+  fade(() => { if (goal !== id) return; walked += cut; const [x, z] = way[i], [nx, nz] = way[i + 1]; walker.place(x, z, Math.atan2(x - nx, z - nz)); walker.go(way.slice(i + 1), () => arrive(id)); look('follow', { cut: true }); });
 }
 
 /** At a cold hearth: the wood is laid down, it catches, the words come. */
 function arrive(id) {
-  scene.end(); state = 'arrive'; goal = null; marks.goal(null); marks.hush(true); const site = land.sites[id];
+  drop(); state = 'arrive'; marks.hush(true); const site = land.sites[id];
   look('site', { site, id }); walker.look(new Vector3(site.x, site.y + .4, site.z));
   if (id === 'xiao' || fires.burns(id)) return scene.after(.8, () => stay(id));
   walker.layWood(new Vector3(site.x, land.height(site.x, site.z), site.z)).then(() => {
@@ -101,7 +107,7 @@ function arrive(id) {
   });
 }
 function stay(id) {
-  state = 'site'; idle = 0; showWork(id); if (wish && wish !== id) { const next = wish; wish = null; scene.after(1.5, () => goTo(next)); }
+  state = 'site'; idle = 0; showWork(id); if (wish) scene.after(1.5, grant);
 }
 function showWork(id) {
   if (id === 'xiao') return words.show({ id, title: person.name, when: person.trade, line: walked > 200 ? `You walked ${(walked / 1000).toFixed(1)} km to this fire.` : '', link: person.email, href: `mailto:${person.email}`, label: `Write to ${person.email}` });
@@ -112,12 +118,12 @@ function leave() { words.leave(); marks?.hush(false); walker?.look(null); }
 
 /** By hand: whoever steers has the person for themselves. */
 function steer(x, y, run) {
-  if (!inLand() || !ready) { if (y > 0 && !inLand()) { if (!painting?.leaving) scan(); rise(); } return; }
+  if (!inLand()) { if (y > 0) scan(); return; }
   if (state === 'arrive') return;
   const moving = Math.hypot(x, y) > .05; idle = 0;
   if (!moving) { hands.on = false; walker.steer(0, 0, false); return; }
   if (!hands.on || rig.view !== 'follow') { hands.on = true; hands.until = time.now + (rig.view === 'follow' ? 0 : 1.6); hands.turn = walker.heading; }
-  if (state !== 'walk' || goal) { scene.end(); goal = null; marks.goal(null); state = 'walk'; told = true; }
+  if (state !== 'walk' || goal) { drop(); state = 'walk'; told = true; }
   if (rig.view !== 'follow') look('follow');
   hands.x = x; hands.y = y; hands.run = run; push();
 }
@@ -130,12 +136,10 @@ function push() {
 
 /** A tap: on the ground, to go there; on the sky or far away, a scan. */
 function tap(x, y) {
-  field.blur(); idle = 0;
-  if (state === 'picture') { scan(); return rise(); }
-  if (!ready || state === 'arrive') return;
+  field.blur(); idle = 0; if (state === 'picture') return scan(); if (state === 'arrive') return;
   const p = ground(x, y); if (!p) return scan();
   const near = Object.entries(land.sites).find(([, s]) => Math.hypot(s.x - p.x, s.z - p.z) < 3.2); if (near) return goTo(near[0]);
-  scene.end(); leave(); goal = null; marks.goal(null); state = 'walk'; told = true;
+  drop(); leave(); state = 'walk'; told = true;
   if (calm.matches) return;
   walker.go(land.route({ x: walker.position.x, z: walker.position.z }, { x: p.x, z: p.z }), () => { idle = 0; }); spot.show(p.x, p.z, p.distanceTo(rig.camera.position)); look('follow');
 }
@@ -154,36 +158,35 @@ function ground(x, y) {
 
 /** The next place on the way, or the one before: for the wheel. */
 function onward(way) {
-  if (state === 'picture') { if (way > 0) { scan(); rise(); } return; }
-  if (!ready || state === 'arrive') return;
+  if (state === 'picture') { if (way > 0) scan(); return; }
+  if (state === 'arrive') return;
   const all = [...ORDER, 'xiao'], at = goal ?? words.here; let i = at ? all.indexOf(at) + way : -1;
   if (goal && way > 0) return hurry(); // already on the way
   if (!at) { const d = all.map((id) => Math.hypot(land.sites[id].x - here().x, land.sites[id].z - here().z)); i = d.indexOf(Math.min(...d)); if (way > 0 && fires.burns(all[i])) i++; if (way < 0) i--; }
   if (i < 0) return overlook(); if (i < all.length) goTo(all[i]);
 }
 function overlook() {
-  if (!ready || state === 'arrive') return; scene.end(); leave(); goal = null; marks.goal(null); walker.stop(); state = 'overlook';
+  if (!inLand() || state === 'arrive') return; drop(); leave(); walker.stop(); state = 'overlook';
   if (calm.matches) return fade(() => look('overlook', { cut: true }), () => scene.after(.7, () => marks.reached(here().x, here().z)));
-  look('overlook'); scene.after(2.2, () => scan());
+  look('overlook'); scene.after(2.2, () => { scan(); spot.show(here().x, here().z, here().distanceTo(rig.camera.position)); }); // the ring goes out from the person: there they are
 }
 
 /** Escape: one step back. */
 function back() {
   if (words.talking) { const own = words.own; words.hush(); if (!own) return; } // a hint is no step
-  if (state === 'walk' && (goal || walker.speed > .2)) { scene.end(); goal = null; marks.goal(null); walker.stop(); walker.steer(0, 0, false); look('follow'); return; }
+  if (state === 'walk' && (goal || walker.speed > .2)) { drop(); walker.stop(); walker.steer(0, 0, false); look('follow'); return; }
   if (state === 'walk' || state === 'site') overlook();
 }
 
 async function question(text) {
-  const said = answer(text), was = state; idle = 0; words.heard(text);
-  if (was === 'picture') { scan(); rise(said.works.length ? said.works : null); } else scan(said.works.length ? said.works : null);
+  const said = answer(text), was = state, to = said.go && said.works.length === 1 ? said.works[0] : null; idle = 0; words.heard(text); wish = null; scan(said.works.length ? said.works : null);
   if (inLand() || !touch.matches) field.blur();
   if (words.here) marks?.hush(!said.works.length);
   talking = text; time.after(was === 'picture' ? REACH : 1, async () => {
     if (talking !== text) return; const whole = await words.speak(text, () => { listening = Math.min(1.6, listening + .11); }); if (!whole) return;
     if (!ready && wanted) time.after(4, () => { if (!ready) words.tell('The land is still loading.', 60); });
   });
-  if (said.go && said.works.length === 1) { if (was === 'picture') wish = said.works[0]; time.after(was === 'picture' ? (calm.matches ? 2 : 5.4) : 1.6, () => { if (talking === text) { wish = null; goTo(said.works[0]); } }); }
+  if (to && was === 'picture') wish = to; else if (to) time.after(1.6, () => { if (talking === text) goTo(to); });
 }
 let talking = null, greeted = false;
 
@@ -208,7 +211,7 @@ function hasGL() { try { return !!document.createElement('canvas').getContext('w
 
 $('ask').addEventListener('submit', (e) => {
   e.preventDefault(); const text = field.value.trim(); if (text) return question(text);
-  field.blur(); scan(); if (!inLand()) rise();
+  field.blur(); scan();
 });
 field.addEventListener('focus', () => { if (greeted) return; greeted = true; if (!words.talking && !field.value) words.tell(greeting, 8); });
 field.addEventListener('input', () => { listening = Math.min(1, listening + .16); });
@@ -220,7 +223,7 @@ createHand(canvas, field, {
   },
   look(dx, dy) { if (state === 'picture') { if (!calm.matches) { drift.x -= dx / innerWidth * 2.6; drift.y += dy / innerHeight * 2.6; painting?.look(drift.x, drift.y); rig?.point?.(drift.x, drift.y); } } else if (ready && !calm.matches) { idle = 0; if (rig.view === 'wide') look('follow'); rig.drag(dx * -.22, dy * -.18); } },
   rest(type) { if (type !== 'mouse') { drift.x = drift.y = 0; painting?.look(0, 0); rig?.point?.(0, 0); } },
-  tap, steer, scan: () => { scan(); if (!inLand()) rise(); }, ask() { if (inLand()) field.focus(); else { scan(); rise(); } }, away() { field.value = ''; field.blur(); words.hush(); talking = null; }, back, on: onward,
+  tap, steer, scan: () => scan(), ask() { if (inLand()) field.focus(); else scan(); }, away() { field.value = ''; field.blur(); words.hush(); talking = null; }, back, on: onward,
 }, () => inLand());
 const drift = { x: 0, y: 0 };
 
@@ -234,12 +237,12 @@ const pads = [];
 function shadeWords(dt) {
   pads.length = 0; if (!seenLand) return pads;
   const on = (id, element, shown, soft, set = {}) => {
-    const p = shade.pad(id), b = element.getBoundingClientRect(); Object.assign(p, set); p.soft = soft; p.on += ((shown ? 1 : 0) - p.on) * (1 - Math.exp(-dt * 5)); 
+    const p = shade.pad(id), b = element.getBoundingClientRect(); Object.assign(p, set); p.soft = soft; p.about = inLand() ? 20 : 0; p.on += ((shown ? 1 : 0) - p.on) * (1 - Math.exp(-dt * 5)); 
     if (b.width) { p.x = b.left; p.y = b.top; p.w = b.width; p.h = b.height; } pads.push(p); return p;
   };
   on('field', $('ask'), true, 130, { least: .10, foot: true }); on('corner', $('corner'), true, 130, { least: .10, foot: true });
   on('answer', words.answer, words.talking, 120, { least: .12 }); on('place', words.place, !!words.here && !words.place.classList.contains('gone'), 150, { least: .12 });
-  for (const b of marks.boxes()) { const p = shade.pad(b.m.id); p.two = true; p.soft = 38; p.on = list.open ? 0 : Math.min(1, b.m.words.x); p.x = b.x; p.y = b.y; p.w = b.w; p.h = b.h; b.m.pad = p; if (b.m.words.x < .08) p.measured = false; b.m.ink.to = p.ink; if (b.m.words.x < .1) b.m.ink.rest(p.ink); pads.push(p); }
+  for (const b of marks.boxes()) { const p = shade.pad(b.m.id); p.two = true; p.soft = 38; p.on = list.open ? 0 : Math.min(1, b.m.words.x); p.x = b.x; p.y = b.y; p.w = b.w; p.h = b.h; p.goes = b.goes; p.shown = b.m.ink.x; p.atX = b.m.sx; p.atY = b.m.sy; p.free = 1 - b.m.edge; b.m.pad = p; b.m.ink.to = p.ink; if (b.m.words.x < .1) b.m.ink.rest(p.ink); pads.push(p); }
   return pads;
 }
 /** Boxes the titles in the land keep away from. */
@@ -259,7 +262,7 @@ function update(dt) {
   if (hands.on) push();
   const x = walker.position.x, z = walker.position.z, had = walker.load; walker.update(dt); if (walker.load < had && state === 'arrive') time.after(1.95, sound.wood); walked += Math.min(.2, Math.hypot(walker.position.x - x, walker.position.z - z)); rig.update(dt); land.update(dt, rig.camera, walker); fires.update(dt, rig.camera, walker, flame);
   if (!inLand()) return;
-  idle += dt; settleStory();
+  idle += dt; settleStory(); marks.stay = state === 'overlook'; marks.guided = state === 'walk';
   marks.update(dt, rig.camera, walker.position, keepFree(), stage.width, stage.height); spot.update(dt); sound.update(dt, heard); marks.lines.visible = !list.open;
 }
 /** What there is to hear where the person stands. */
@@ -288,7 +291,7 @@ const towards = (s) => { const dx = s.x - walker.position.x, dz = s.z - walker.p
 const still0 = new PerspectiveCamera();
 function draw(s) {
   const beat = performance.now(); if (!window.debug?.step && lastBeat) pace.frame((beat - lastBeat) / 1000); lastBeat = document.hidden ? 0 : beat;
-  const seesLand = ready && seenLand; let dt = Math.min(.1, Math.max(0, time.now - drawn)); drawn = time.now;
+  const seesLand = ready && seenLand; let dt = Math.min(.5, Math.max(0, time.now - drawn)); drawn = time.now;
   if (seesLand) land.draw(s, rig.camera); else { s.renderer.setRenderTarget(null); s.renderer.setClearColor(0x0c0e0f); s.renderer.clear(); }
   if (painting.alive) painting.draw(s.renderer, ready ? rig.camera : null, dt);
   if (seesLand) shade.draw(shadeWords(dt), s.width, s.height, dt);
@@ -328,7 +331,7 @@ async function grow() {
   const small = new WebGLRenderTarget(8, 8); stage.renderer.setRenderTarget(small); made.draw(stage, eye.camera); stage.renderer.setRenderTarget(null); small.dispose(); // everything is on the card before it is seen
   land = made; walker = person; rig = eye; person.onStep?.((it) => sound.step(it)); person.onStaff?.((it) => sound.staff(it)); ready = true;
   if (words.talking && /still loading/.test(words.answer.textContent)) words.hush();
-  if (wanted) { scan(); rise(); if (wish) scene.after(5, () => { if (wish) { const it = wish; wish = null; goTo(it); } }); }
+  if (wanted) scan(wish ? [wish] : null);
 }
 
 // ---------------------------------------------------------------- the window

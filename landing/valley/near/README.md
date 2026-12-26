@@ -19,7 +19,7 @@ The spur of old lava from the painted ledge to the shore of the lake, 700 m of t
 
 - `near.stones`: `[{ x, z, r }]`, every stone that is in the way; `near.cairns`: `[[x, z], …]`.
 - `near.bare(x, z)`: true where nothing but Far's plain lies. There the ground draws nothing, and `height` is `far.height`.
-- `near.overlook(width / height)`: the overlook for any window. `near.views.overlook` is the one for the window as it is now, so read it again after a resize (or a turned phone).
+- `near.overlook(width / height, who)`: the overlook for any window. At the beginning of the way it stands beside the person (`who`), from farther along it looks down from above. `near.views.overlook` is the first one for the window as it is now, so read it again after a resize (or a turned phone).
 - `near.hurry()`: the next picture draws all maps at once. Not needed for cuts: when the eye moves more than 8 m between two pictures, that happens by itself.
 - `near.triangles`, `near.maps`, `near.mesh`, `near.material`: for tests.
 

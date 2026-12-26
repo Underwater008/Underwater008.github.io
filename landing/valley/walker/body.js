@@ -85,8 +85,8 @@ void main() {
   if (h > 0.) n = bent(n, vWorld, h);
   float nv = clamp(dot(n, eye), 0., 1.); vec3 r = reflect(-eye, n);
   vec3 lit = c * (daylight(n) * ao + warmth(vWorld, n, ao));
-  lit += skyFrom(r) * (.022 + .50 * pow(1. - nv, 5.)) * gloss * ao * smoothstep(-.35, .25, r.y);
-  lit += daylight(n) * (fuzz * pow(1. - nv, 3.) * ao) + glow; // wet wool is lighter where one looks along it
+  lit += skyFrom(r) * (.022 + .50 * pow(1. - nv, 5.)) * mix(gloss, .25 + .75 * gloss, uAway) * ao * smoothstep(-.35, .25, r.y); // like the rock around them they are wet with rain
+  lit += daylight(n) * (fuzz * mix(1., 1.7, uAway) * pow(1. - nv, 3.) * ao) + glow; // wet wool is lighter where one looks along it
   gl_FragColor = vec4(finish(throughAir(scanned(lit, cameraPosition, vWorld, 1.), cameraPosition, vWorld)), 1.);
 }`;
 

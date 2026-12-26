@@ -42,7 +42,8 @@ input:focus { border-color: #fff; box-shadow: 0 1px 0 #fff; }
 @keyframes appear { from { opacity: 0; } }
 
 /* titles that stand in the land */
-.mark { position: absolute; left: 0; top: 0; padding: 0 2px; white-space: nowrap; text-decoration: none; line-height: 1.25; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+.mark { position: absolute; left: 0; top: 0; padding: 0 2px; white-space: nowrap; text-decoration: none; line-height: 1.25; font-variant-numeric: tabular-nums; pointer-events: none; opacity: 0; will-change: transform, opacity; --halo: 10 14 16; text-shadow: 0 0 2px rgb(var(--halo) / .7), 0 0 6px rgb(var(--halo) / .6), 0 0 14px rgb(var(--halo) / .45); }
+.mark.graphite { --halo: 222 230 234; }
 .mark b { display: block; font-weight: 500; font-size: var(--small); }
 .mark span { display: block; font-size: 14px; }
 .mark.small b { font-size: 14px; }

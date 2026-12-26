@@ -7,8 +7,8 @@ Nothing here is baked: every picture, shape and sound is made in the browser. To
 |---|---|
 | `painting.js`, `painting.glsl.js` | the painting of round one, drawn over the land; `leave()` lets the running ring take it away, `dispose()` frees it; `still()` without WebGL |
 | `words.js` | name, answers as subtitles, the words of a place, who makes room for whom |
-| `marks.js` | the titles in the land: DOM links beside hair-thin lines; all of them are planned together (`solve`) |
-| `shade.js` | looks at the finished picture five times a second (96 x 60 cells) and tells how much shade letters need where; titles look for quiet ground with it, the other words get as much shade as 4.5:1 needs, and no more |
+| `marks.js` | the titles in the land: DOM links beside hair-thin lines; all of them are planned together (`solve`). From the overlook they stay; on the way only the goal keeps its title, or, for whoever steers, the next cold hearth, and out of the picture it waits at the edge (`hold`). Place and ink are chosen while the ring is still on its way (`m.asks`), so the words come with the line and stay where they are |
+| `shade.js` | looks at the finished picture five times a second (96 x 60 cells) and tells how much shade letters need where; titles look for quiet ground with it and choose white or graphite letters (each look is a moment old: they ask for the spot where their place was then, `atX/seenX`), whose own soft edge (`--halo` in `style.css`) does most of it; the other words get as much shade as 4.5:1 needs, and no more |
 | `list.js`, `hand.js` | "Works"; mouse, keys, thumb and wheel turned into a few wishes |
 | `fires.js` | everything that burns: `lay(id)`, `light(id)`, `burns(id)`, `update(dt, camera, walker, power)`; writes `shared.uFires` |
 | `flame.js`, `sparks.js`, `smoke.js`, `hearth.js` | one instanced box per flame, marched; sparks; a thread of puffs in the wind; stones, ash, wood, embers and their shadows |
@@ -18,8 +18,8 @@ Nothing here is baked: every picture, shape and sound is made in the browser. To
 
 ## The story (`main.js`)
 
-`picture → overlook → walk → arrive → site`; asking and the list are possible everywhere. `rise()` starts the exchange: ring at
-0 s, the eye leaves at 1.15 s, a second ring at 4.2 s lights up the titles. `goTo(id)` sends the person off, `arrive(id)` waits for
+`picture → overlook → walk → arrive → site`; asking and the list are possible everywhere. `scan()` is the one action everything begins with; from the painting it leads on to `rise()`: ring at
+0 s, the eye leaves at 1.15 s, a second ring at 3.8 s lights up the titles. `drop()` calls off whatever would have happened next. `goTo(id)` sends the person off, `arrive(id)` waits for
 `walker.layWood()`, `settleStory()` is what happens by itself. Reduced motion: `fade()` and `place(id)`. All times run on the
 stage clock, so `?debug` can step through everything.
 
@@ -39,7 +39,7 @@ stage clock, so `?debug` can step through everything.
 
 - The sounds were measured and looked at, never heard. Loudness and character need ears.
 - Never seen on a real graphics card, nor in Safari or Firefox; no frame rate is known.
-- The titles are planned again whenever the eye moves: now and then one changes its side.
+- The titles are planned again whenever the eye moves: now and then one changes its side, and on a way of 40 to 47 s the goal's title changes its ink two to six times (about an eighth of a second each, in which it is grey and below 4.5:1).
 - When the graphics card takes the picture away, the page starts afresh (at most four times); lit fires are remembered.
 - The long way down to the last fire was tested by setting the person down near it, not by walking all 1.3 km.
 - `xiao@example.com` comes from `shared/works.js` and stands at the last fire: the real address belongs there.

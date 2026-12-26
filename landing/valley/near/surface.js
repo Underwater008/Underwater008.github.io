@@ -114,7 +114,8 @@ void main() {
     n = normalize(n + vec3(q.x, 0., -q.y) * close * mix(mix(1.4 * (1. - .70 * film2), .95, k), 1.05, m)); colour *= mix(vec3(1.), clamp(mix(1.36, 1., max(m, k)) + (t.w - .5) * (mix(mix(3.3, 1.9, k), 1.8, m) + m * vec3(.1, 0., .9)), .15, 2.8) * (1. - .30 * film2), close); shade *= mix(1., mix(1., smoothstep(mix(.12, -.25, max(m, k)), mix(.66, .55, max(m, k)), t.z), mix(mix(.62, .8, k), .60, m)), close);
     even = normalize(even + vec3(q.x, 0., -q.y) * close * .42 * (1. - m) * (1. - .75 * film2)); gloss = mix(gloss, mix(mix(.08 + .42 * film2, gloss * (.5 + .8 * g.z), k), .02, m), close);
   }
-  even = normalize(mix(even, n, .22 * (1. - pool)));
+  even = normalize(mix(even, n, mix(.22, .80, uAway * ss(40., 6., r)) * (1. - pool))); // close by every edge of the wet stone catches the sky for itself
+  gloss = mix(gloss, .30 + .62 * gloss, uAway * (1. - moss) * (1. - pool) * (1. - .45 * side)); // it rains: all bare stone is wet (from the eye of the painting: as painted)
 
   // the brook and the puddles
   float foam = 0.; vec3 lies = vec3(0., 1., 0.); // how the water lies: flat, or down a wall
@@ -152,8 +153,8 @@ void main() {
   float seen = clamp((o.r + dot(from, n)) / max(.4614 + dot(FREE, n), .06), 0., 1.15);
   vec3 fires = fireLight(vWorld, n), lit = colour * (daylight(n) * seen * shade + fires * (.4 + .6 * shade)); lit = mix(lit, vec3(.80, .83, .85) * daylight(n) * mix(.45, 1., min(seen, 1.)), foam * .92);
 
-  float nv = max(dot(even, view), .02); vec3 R = reflect(-view, even); R.y = max(R.y, .02); R = normalize(R);
-  float F = .03 + .97 * pow(1. - nv, 5.), open = clamp((o.r + dot(from, R)) / (.4614 + dot(FREE, R)), 0., 1.), shine = gloss * open * open * shade * mix(shade, 1., pool) * (1. - foam);
+  float nv = max(dot(even, view), .02); vec3 R = reflect(-view, even); float free = mix(1., ss(-.30, .28, R.y), uAway * (1. - pool)); R.y = max(R.y, .02); R = normalize(R); // what looks down sees only other rock
+  float F = .03 + .97 * pow(1. - nv, 5.), open = clamp((o.r + dot(from, R)) / (.4614 + dot(FREE, R)), 0., 1.), shine = gloss * open * open * shade * mix(shade, 1., pool) * (1. - foam) * free;
   lit += skyFrom(R) * (min(F, .75) * shine);
   if (fires.r > .002) for (int i = 0; i < ${FIRES}; i++) { vec3 to = uFires[i].xyz + vec3(0., .25, 0.) - vWorld; float q = dot(to, to); if (uFires[i].w > 0. && q < 900.) { float k = max(dot(R, to) / sqrt(q + 1e-4), 0.); k *= k; k *= k; k *= k; k *= k; lit += WARM * uFires[i].w * k * (1. + 3. * pool) * shine * (.04 + F) * 34. / (4. + q); } } // the fire on wet stone
 #ifndef BARE

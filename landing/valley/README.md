@@ -27,7 +27,7 @@ Metres, x right, y up, the valley opens towards -z (the bakes have z the other w
   It draws the near land first, into the nearer half of the depth, then what is far, then everything else: what the ground at our feet hides is never shaded.
 - `createWalker(land)`: `position`, `heading` (0 looks to -z), `speed`, `load`, `steer(x, z, run)`, `go(points, onArrive, { run })`, `stop()`, `place(x, z, heading)`, `layWood(point)`, `look(target)`, `onStep(fn)`.
 - `createRig(land, walker)`: `camera`, `view`, `to('picture' | 'overlook' | 'follow' | 'wide' | 'site', { site, id, cut })`, `drag`, `point`, `resize`.
-- `shared.uAway` is 0 at the eye of the painting and 1 everywhere else: there the air has more depth, mist lies in the valley beside the spur and the lens is a little wider open. That is how the first live picture is the painting, and the land still reads from above. `land.js` sets it.
+- `shared.uAway` is 0 at the eye of the painting and 1 everywhere else: there the air has more depth, mist lies in the valley beside the spur, rock and wool are wet and the lens is a little wider open. That is how the first live picture is the painting, and the land still reads from above. `land.js` sets it.
 
 ## Baking
 

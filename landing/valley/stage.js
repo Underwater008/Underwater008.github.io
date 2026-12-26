@@ -33,7 +33,7 @@ export function createStage(canvas, { update, draw, resize = () => {}, density =
     while (left >= STEP / 2) { const dt = Math.min(left, STEP); pass(dt); left -= dt; }
     draw(stage);
   }
-  new ResizeObserver(() => { fit(); if (debug) draw(stage); }).observe(canvas);
+  new ResizeObserver(() => { fit(); if (debug || last) draw(stage); }).observe(canvas); // a new size empties the canvas: without a picture at once the window would flicker while it is pulled
   stage.start = () => { fit(); if (debug) { window.debug = Object.assign(window.debug ?? {}, { step: async (s) => step(s), stage }); step(); } else requestAnimationFrame(frame); };
   return stage;
 }

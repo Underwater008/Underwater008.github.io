@@ -14,7 +14,7 @@ The person of the painting, able to walk, trot, turn, stumble, wade, kneel and l
 | `shadow.js` | the soft shadow at their feet, a small net that lies on the ground |
 | `rig.js` | `createRig(land, walker)`: the views and the one move that leads from any of them to any other |
 | `boom.js` | keeps the eye behind the shoulder out of rocks; `Soft`, a value that follows without a jolt |
-| `scout.js` | looks for places for the wide pictures |
+| `scout.js` | looks for places for the wide pictures: the person small and dark before water, mist or sky, and a way there that does not brush past them |
 | `math.js` | springs and small helpers |
 | `person.bin` | the baked sculpture |
 
@@ -30,7 +30,8 @@ Walker
 Rig
 - `to(view, { site, id, cut })` with `picture`, `overlook`, `follow`, `wide`, `site`. A move may be interrupted by the next one at any time. `cut: true` jumps; with reduced motion every change does.
 - `drag(dx, dy)` in degrees, `point(x, y)` from -1 to 1, `resize(w, h, nameRight)`, `moving`, `turn`, `tilt`.
-- From the painting to the overlook the eye flies 170 m in 5.2 s on wide windows, 95 m in 4.6 s on phones. To a fire it takes 2.6 s or a little more, to a wide picture 4 to 6 s.
+- From the painting to the person's side the eye flies 36 m in 3.7 s. To a fire it takes 2.6 s or a little more, to a wide picture 4 to 6 s. A wide picture stands for 9 s, then the eye is behind the person again; where the scout finds no silhouette it never leaves them.
+- No move brings the eye right past the person: a long one is bent around them, the wider the faster it is, and from high above the eye comes down on its own side and goes round behind them when it is there. On all ways it turns by at most 60 to 90 degrees a second and never loses them from the picture.
 - Beside a fire it tries 396 places and never takes one from which flame or person are hidden, if there is another.
 
 ## Baking
@@ -54,5 +55,4 @@ A standing foot slides 0.2 to 3 mm on test ground and 5 to 7 mm on Near's rock (
 - On Near's bent rock the soles stand 2 cm in the ground on average, in the worst places 7 to 18 cm at one edge of the boot.
 - Whoever steers across ledges of half a metre sees deep knee bends; the hips then sink by up to 0.6 m.
 - The coat does not know the branches, the arms or itself; only legs and ground. When they kneel, it can pass through a knee for a moment.
-- In wide pictures the person is sometimes dark in front of dark rock.
 - 15,930 triangles are 900 more than planned. A third of them are branches: fewer sides in `wood.h` would do it, at the price of visible corners in `follow`.

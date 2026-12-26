@@ -5,7 +5,8 @@ import { DynamicDrawUsage, Float32BufferAttribute, InstancedBufferAttribute, Ins
 const MOST = 16, COLUMNS = 96, ROWS = 60, clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const linear = Float32Array.from({ length: 256 }, (_, i) => (i <= 10 ? i / 255 / 12.92 : ((i / 255 + .055) / 1.055) ** 2.4));
 const WHITE = 1.05 / 4.8 - .05, DARK = .0585 * 4.8 - .05; // the brightest ground for white letters, the darkest for graphite ones
-const whiteNeeds = (high) => 1 - Math.pow(Math.min(1, WHITE / Math.max(high, 1e-4)), 1 / 2.2), darkNeeds = (low) => { const g = Math.pow(Math.max(low, 0), 1 / 2.2); return clamp((Math.pow(DARK, 1 / 2.2) - g) / (.76 - g), 0, 1); };
+const HALO = .24, beyond = (need) => Math.max(0, 1 - (1 - need) / (1 - HALO)); // so much of it the soft edge of a title's own letters does (style.css; measured on the small, thin distances); the shade does the rest
+const whiteNeeds = (high) => 1 - Math.pow(Math.min(1, WHITE / Math.max(high, 1e-4)), 1 / 2.2), darkNeeds = (low) => { if (low >= DARK) return 0; const g = Math.pow(Math.max(low, 0), 1 / 2.2); return clamp((Math.pow(DARK, 1 / 2.2) - g) / (.76 - g), 0, 1); };
 
 export function createShade(renderer) {
   const gl = renderer.getContext(), quad = new InstancedBufferGeometry(), scene = new Scene(), eye = new OrthographicCamera(), size = new Vector2(1, 1);
@@ -57,8 +58,18 @@ export function createShade(renderer) {
   }
 
   const pads = new Map();
-  /** One box of words. ink: white letters (0) or graphite (1), two: it may be either; now: how strong the shade is. */
-  function pad(id) { if (!pads.has(id)) pads.set(id, { x: 0, y: 0, w: 0, h: 0, on: 0, soft: 40, least: 0, two: false, need: 0, now: 0, ink: 0, measured: false }); return pads.get(id); }
+  /** One box of words. ink: white letters (0) or graphite (1), two: it may be either; goes: the height they are moving to; shown: the ink as one sees it; now: how strong the shade is.
+   *  atX, atY: where the place they belong to is in the window, free: 1 when they move with it; about: words that stand still look so far around them, for what comes. */
+  function pad(id) { if (!pads.has(id)) pads.set(id, { x: 0, y: 0, w: 0, h: 0, on: 0, soft: 40, least: 0, two: false, need: 0, now: 0, ink: 0, shown: 0, goes: 0, went: 0, held: 0, long: 0, from: 0, age: 0, measured: false, atX: 0, atY: 0, free: 0, askX: 0, askY: 0, seenX: 0, seenY: 0, about: 0 }); return pads.get(id); }
+
+  /** Titles choose between two inks, and seldom: for the place they are going to, as soon as that changes; else only when the other ink has been better for a while. Returns how much shade they need where they are now. */
+  function either(p, dt) {
+    // the picture is a moment old, and since then the eye has turned: what is behind the words now was then where their place was
+    const in_ = .7 * W / COLUMNS, w = Math.max(1, p.w - 2 * in_), x = p.x + in_ + clamp(p.seenX - p.atX, -W / 3, W / 3) * p.free, dy = clamp(p.seenY - p.atY, -H / 3, H / 3) * p.free, r = between(x, p.goes + dy, w, p.h), a = whiteNeeds(r.high), b = darkNeeds(r.low), better = p.ink ? b - a : a - b, goes = Math.abs(p.goes - p.went) > 24;
+    p.age = p.measured ? looks - p.from : 0; p.held += dt; p.long = better > .08 ? p.long + dt * (better > .25 ? 4 : 1) : 0; p.went = p.goes;
+    if (!p.measured) { p.ink = b < a ? 1 : 0; p.held = p.long = 0; p.from = looks; } else if (better > .08 && (goes || p.age < 3 || p.long > 1.6 && p.held > 2)) { p.ink = 1 - p.ink; p.held = p.long = 0; }
+    between(x, p.y + dy, w, p.h); return p.ink ? darkNeeds(range.low) : whiteNeeds(range.high);
+  }
 
   const best = { need: 0, ink: 0 };
   return {
@@ -67,18 +78,19 @@ export function createShade(renderer) {
     needs(x, y, w, h, was = 0) { if (!known) return null; const r = between(x, y, w, h), a = whiteNeeds(r.high), b = darkNeeds(r.low); best.ink = was ? (a + .08 < b ? 0 : 1) : (b + .08 < a ? 1 : 0); best.need = best.ink ? b : a; return best; },
     /** list: the pads that count now. Call it when the land is drawn: it looks, then it shades. */
     draw(list, width, height, dt) {
-      W = width; H = height; size.set(W, H); wait -= dt; if (fence) fetch_(); if (!fence && wait <= 0) { wait = .2; lookOver(); }
+      W = width; H = height; size.set(W, H); wait -= dt; 
+      if (fence) { fetch_(); if (!fence) for (const p of list) { p.seenX = p.askX; p.seenY = p.askY; } }
+      for (const p of list) if (!p.measured) { p.askX = p.seenX = p.atX; p.askY = p.seenY = p.atY; }
+      if (!fence && wait <= 0) { wait = .2; lookOver(); for (const p of list) { p.askX = p.atX; p.askY = p.atY; } }
       let n = 0, foot = 0, top = height;
       for (const p of list) {
         if (known && p.w) {
-          const r = between(p.x, p.y, p.w, p.h), white = whiteNeeds(r.high), dark = darkNeeds(r.low), better = p.ink ? dark - white : white - dark; p.held = (p.held ?? 0) + dt;
-          if (p.two && !p.measured) { p.ink = dark < white ? 1 : 0; p.held = 0; p.from = looks; }
-          else if (p.two && better > .08 && (looks - p.from < 3 || p.held > (better > .25 ? .45 : 1.6))) { p.ink = 1 - p.ink; p.held = 0; } // the other ink: at once after a cut, when the first look was at the view before, soon if it is much better, else after a while
-          p.need = Math.max(p.ink ? dark : white, p.least); if (!p.measured) p.now = p.need; p.measured = true;
+          if (p.two) p.need = beyond(either(p, dt)); else p.need = Math.max(whiteNeeds(between(p.x - p.about, p.y - p.about, p.w + 2 * p.about, p.h + 2 * p.about).high), p.least);
+          if (!p.measured) { p.now = p.need; p.measured = true; }
         }
-        const k = 1 - Math.exp(-dt * 6); p.now += (p.need - p.now) * k; const a = Math.min(1, p.now * p.on * 1.12); if (a < .004 || n >= MOST - 1) continue; // the bell is a little lower at the ends of the words
+        const k = 1 - Math.exp(-dt * (p.two && p.need > p.now ? 12 : 6)); p.now += (p.need - p.now) * k; const a = Math.min(1, p.now * p.on * 1.12); if (a < .004 || n >= MOST - 1) continue; // the bell is a little lower at the ends of the words
         if (p.foot) { foot = Math.max(foot, a); top = Math.min(top, p.y); continue; }
-        box.setXYZW(n, p.x, p.y, p.w, p.h); look.setXYZ(n, a, p.ink, p.soft); n++;
+        box.setXYZW(n, p.x, p.y, p.w, p.h); look.setXYZ(n, a, p.two ? p.shown : 0, p.soft); n++;
       }
       if (foot) { box.setXYZW(n, -90, top, width + 180, height - top + 90); look.setXYZ(n, foot, 0, 170); n++; } // words at the lower edge share one shade from side to side: a dark foreground and no stains
       if (!n) return; quad.instanceCount = n; box.needsUpdate = look.needsUpdate = true;
