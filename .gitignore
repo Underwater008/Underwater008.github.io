@@ -31,3 +31,8 @@ yarn-error.log*
 
 
 .abc
+
+# Tools on one computer only
+.claude/settings.local.json
+.codex/
+.viteignore

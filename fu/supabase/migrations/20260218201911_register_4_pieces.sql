@@ -1,10 +1,10 @@
 -- Register 4 real NFC chips (fresh start)
 -- Clears all scans/wishes, then sets real UID hashes
 --
--- Gold 01 (青龙):  04:40:82:BA:DA:1B:91
--- Gold 02 (白虎):  04:34:82:BA:DA:1B:91
--- Regular 05 (Peace):   04:18:82:BA:DA:1B:91
--- Regular 06 (Fortune): 04:3C:82:BA:DA:1B:91
+-- Gold 01 (青龙)
+-- Gold 02 (白虎)
+-- Regular 05 (Peace)
+-- Regular 06 (Fortune)
 
 -- Clear existing state
 DELETE FROM golden_claims;
