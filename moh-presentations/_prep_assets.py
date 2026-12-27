@@ -53,9 +53,18 @@ JOBS = [
     (ROOT / "MoH_Card_Delivery" / "MoH_Card_Delivery" / "mask_overlay_sheets" / "overlay_page_3.png", "overlay_page_3.jpg", 1600, 88),
 ]
 
+# These pictures were edited by hand afterwards. Keep them as they are.
+EDITED = {
+    "05_shipbox.jpg", "14_chat_shipped.jpg", "21_chat_specs.jpg", "22_chat_naming.jpg", "26_pay_failed.jpg",
+    "30_pay_apple.jpg", "32_pay_error.jpg", "33_dm_psd_share.jpg", "34_dm_buyin.jpg",
+}
+
 ok = 0
 miss = 0
 for src, name, max_edge, q in JOBS:
+    if name in EDITED:
+        print(f"KEPT: {name}")
+        continue
     src = Path(str(src))
     if not src.exists():
         # Try alt MoH_Card_Delivery path inside project root
